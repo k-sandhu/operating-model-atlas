@@ -2,7 +2,7 @@
 
 Open, simulatable operating models built from public sources — with a validator, simulator, and interactive Process Explorer.
 
-[**Interactive Deep Dive & What-If Sandbox →**](https://k-sandhu.github.io/operating-model-atlas/) &nbsp;·&nbsp; [**Process Explorer →**](https://k-sandhu.github.io/operating-model-atlas/pages/process-explorer.html) &nbsp;·&nbsp; [`SCHEMA.md`](SCHEMA.md)
+[`SCHEMA.md`](SCHEMA.md) &nbsp;·&nbsp; [`examples/`](examples/) &nbsp;·&nbsp; [`pages/process-explorer.html`](pages/process-explorer.html)
 
 <p align="center">
   <picture>
@@ -17,7 +17,7 @@ Open, simulatable operating models built from public sources — with a validato
 Browse role swimlanes, mandatory controls, wait vs. work breakdowns, and per-workflow AI redesign simulations:
 
 <p align="center">
-  <a href="https://k-sandhu.github.io/operating-model-atlas/pages/process-explorer.html">
+  <a href="./pages/process-explorer.html">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="./figures/process-explorer-preview-dark.png">
       <source media="(prefers-color-scheme: light)" srcset="./figures/process-explorer-preview.png">
