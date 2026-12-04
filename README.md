@@ -127,7 +127,12 @@ and compares elapsed time, person time and defects that escape to the end. It is
 assumed parameters, not a measurement of any agent. Under its central assumptions, replacing each role with
 an agent and keeping every handoff cuts median person time to 0.43 of today's but elapsed time only to 0.84,
 because most waits are not caused by the work itself, and lets more defects escape (1.56 times as many).
-The charts are in `figures/`.
+
+![Design comparison across 443 workflows](figures/design_medians.png)
+
+![Fixed wait floor across 443 workflows](figures/design_fixed_wait_ceiling.png)
+
+All four charts — including [role-for-role vs. redesign](figures/design_role_for_role_vs_redesign.png) and [parameter sensitivity](figures/design_sensitivity.png) — live in `figures/`.
 
 ## Ways to use it
 

@@ -1,137 +1,309 @@
-<title>Process Explorer</title>
-<meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operating Model Atlas — Process Explorer</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 <style>
-/* Layout: one working column. Pick an organisation and a process, read the headline numbers,
-   follow the swimlane flow left to right, then see where the elapsed time goes. */
 :root {
-  --plane: #f9f9f7; --surface: #fcfcfb; --raised: #ffffff;
-  --ink: #0b0b0b; --ink-2: #52514e; --muted: #898781;
-  --hair: #e1e0d9; --axis: #c3c2b7; --ring: rgba(11,11,11,0.10);
-  --do: #2a78d6; --check: #eb6834; --auto: #1baf7a; --ext: #eda100;
-  --lane-a: #f4f3ef; --lane-b: #fcfcfb; --hot: #0b0b0b; --wash: rgba(42,120,214,0.10);
+  --plane: #faf9f6; --surface: #ffffff; --raised: #ffffff; --subtle: #f3f1ec;
+  --ink: #111111; --ink-2: #52514e; --muted: #78756e;
+  --hair: #e5e2da; --axis: #cbc7bc; --ring: rgba(17,17,17,0.09);
+  /* Flow step-kind colors */
+  --do: #1d63b8; --check: #d9480f; --auto: #0d9488; --ext: #ca8a04;
+  /* Distinct Wait vs Work colors (never conflated with --check) */
+  --wait-bar: #d4a359; --work-bar: #1d63b8;
+  /* Semantic simulation colors */
+  --good: #0d9488; --bad: #d9480f; --good-bg: rgba(13,148,136,0.10); --bad-bg: rgba(217,72,15,0.10);
+  --lane-a: #f6f4ef; --lane-b: #ffffff; --hot: #111111; --wash: rgba(29,99,184,0.10);
   --display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
   --text: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --plane: #0d0d0d; --surface: #1a1a19; --raised: #222220;
-    --ink: #f0efec; --ink-2: #c3c2b7; --muted: #898781;
-    --hair: #2c2c2a; --axis: #383835; --ring: rgba(255,255,255,0.10);
-    --do: #3987e5; --check: #d95926; --auto: #199e70; --ext: #c98500;
-    --lane-a: #161615; --lane-b: #1a1a19; --hot: #f0efec; --wash: rgba(57,135,229,0.16);
+    --plane: #0f1012; --surface: #17191d; --raised: #1f2228; --subtle: #14161a;
+    --ink: #f2f1ed; --ink-2: #c4c1b8; --muted: #8e8a80;
+    --hair: #2a2d34; --axis: #3b3f48; --ring: rgba(255,255,255,0.09);
+    --do: #4c93e8; --check: #f06533; --auto: #2dd4bf; --ext: #eab308;
+    --wait-bar: #c9964c; --work-bar: #4c93e8;
+    --good: #2dd4bf; --bad: #f06533; --good-bg: rgba(45,212,191,0.14); --bad-bg: rgba(240,101,51,0.15);
+    --lane-a: #14161a; --lane-b: #191c21; --hot: #f2f1ed; --wash: rgba(76,147,232,0.16);
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --plane: #0d0d0d; --surface: #1a1a19; --raised: #222220;
-  --ink: #f0efec; --ink-2: #c3c2b7; --muted: #898781;
-  --hair: #2c2c2a; --axis: #383835; --ring: rgba(255,255,255,0.10);
-  --do: #3987e5; --check: #d95926; --auto: #199e70; --ext: #c98500;
-  --lane-a: #161615; --lane-b: #1a1a19; --hot: #f0efec; --wash: rgba(57,135,229,0.16);
+  --plane: #0f1012; --surface: #17191d; --raised: #1f2228; --subtle: #14161a;
+  --ink: #f2f1ed; --ink-2: #c4c1b8; --muted: #8e8a80;
+  --hair: #2a2d34; --axis: #3b3f48; --ring: rgba(255,255,255,0.09);
+  --do: #4c93e8; --check: #f06533; --auto: #2dd4bf; --ext: #eab308;
+  --wait-bar: #c9964c; --work-bar: #4c93e8;
+  --good: #2dd4bf; --bad: #f06533; --good-bg: rgba(45,212,191,0.14); --bad-bg: rgba(240,101,51,0.15);
+  --lane-a: #14161a; --lane-b: #191c21; --hot: #f2f1ed; --wash: rgba(76,147,232,0.16);
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
-body { background: var(--plane); color: var(--ink); font-family: var(--text); font-size: 14px; line-height: 1.5;
-  padding-block: 20px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-.wrap { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
-h1 { font-family: var(--display); font-weight: 600; font-size: 26px; line-height: 1.15; margin: 0; text-wrap: balance; }
-h2 { font-family: var(--display); font-weight: 600; font-size: 18px; line-height: 1.25; margin: 0; text-wrap: balance; }
-h3 { font-family: var(--display); font-weight: 500; font-size: 14px; margin: 0; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; background: var(--plane); color: var(--ink);
+  font-family: var(--text); font-size: 14px; line-height: 1.55;
+  padding: 24px max(16px, env(safe-area-inset-right, 0px)) 56px max(16px, env(safe-area-inset-left, 0px));
+}
+.wrap { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+h1 { font-family: var(--display); font-weight: 700; font-size: 28px; line-height: 1.15; margin: 0; letter-spacing: -0.02em; }
+h2 { font-family: var(--display); font-weight: 600; font-size: 18px; line-height: 1.25; margin: 0; letter-spacing: -0.01em; }
+h3 { font-family: var(--display); font-weight: 600; font-size: 14px; margin: 0; }
 p { margin: 0; }
-.lede { color: var(--ink-2); max-width: 68ch; }
-.eyebrow { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-.controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+.topbar { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.lede { color: var(--ink-2); max-width: 68ch; margin-top: 4px; }
+.eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 14px 16px; }
 .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 260px; }
-.field label { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
-select, button { font: inherit; color: var(--ink); }
-select { width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--axis); background: var(--raised); }
-.nav { display: flex; gap: 8px; }
-.btn { padding: 9px 12px; border-radius: 8px; border: 1px solid var(--axis); background: var(--raised); cursor: pointer; }
+.field label { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+select, button, input[type="search"] { font: inherit; color: var(--ink); }
+select, input[type="search"] {
+  width: 100%; padding: 9px 11px; border-radius: 8px;
+  border: 1px solid var(--axis); background: var(--raised);
+}
+.nav { display: flex; gap: 6px; flex-wrap: wrap; }
+.btn {
+  padding: 8px 12px; border-radius: 8px; border: 1px solid var(--axis);
+  background: var(--raised); cursor: pointer; font-size: 13px; font-weight: 500;
+  white-space: nowrap; transition: border-color 120ms ease, background 120ms ease;
+}
 .btn:hover { border-color: var(--ink-2); }
+.btn.sm { padding: 5px 10px; font-size: 12px; }
+.btn.active { background: var(--wash); border-color: var(--do); color: var(--do); }
+.seg-group { display: inline-flex; border: 1px solid var(--axis); border-radius: 8px; overflow: hidden; background: var(--subtle); }
+.seg-group button {
+  border: 0; background: transparent; padding: 5px 11px; font-size: 12px; font-weight: 500;
+  cursor: pointer; color: var(--ink-2); border-right: 1px solid var(--hair);
+}
+.seg-group button:last-child { border-right: 0; }
+.seg-group button.active { background: var(--raised); color: var(--ink); font-weight: 600; }
 :focus-visible { outline: 2px solid var(--do); outline-offset: 2px; }
-.panel { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-.section { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+
+.panel {
+  background: var(--surface); border: 1px solid var(--ring); border-radius: 14px;
+  padding: 20px; display: flex; flex-direction: column; gap: 14px; min-width: 0;
+}
+.panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
 .head { display: flex; flex-direction: column; gap: 4px; }
-.sub { color: var(--ink-2); max-width: 78ch; }
-.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0; border-top: 1px solid var(--hair); }
-.fact { padding: 12px 14px 12px 0; border-bottom: 1px solid var(--hair); display: flex; flex-direction: column; gap: 2px; }
-.fact b { font-family: var(--display); font-weight: 600; font-size: 22px; line-height: 1.15; }
-.fact span { color: var(--ink-2); font-size: 12px; }
+.sub { color: var(--ink-2); max-width: 76ch; font-size: 13.5px; }
+
+/* Symmetric 4x2 KPI Grid — never leaves an orphan stat */
+.facts {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--hair); margin-top: 4px;
+}
+.fact {
+  padding: 13px 16px 13px 0; border-bottom: 1px solid var(--hair);
+  display: flex; flex-direction: column; gap: 2px;
+}
+.fact b { font-family: var(--display); font-weight: 700; font-size: 22px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.fact span { color: var(--ink-2); font-size: 12px; line-height: 1.3; }
+
+/* Legend */
 .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--ink-2); }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
 .legend .line { width: 18px; height: 0; border-top: 2px solid var(--muted); border-radius: 0; vertical-align: 3px; }
 .legend .dash { border-top-style: dashed; border-color: var(--ink-2); }
-.legend .lock { width: 9px; height: 9px; border-radius: 0; background: var(--ink); transform: rotate(45deg); }
-.flow { display: flex; border: 1px solid var(--hair); border-radius: 10px; overflow: hidden; background: var(--lane-b); }
-.lanes { flex: 0 0 132px; border-right: 1px solid var(--hair); background: var(--surface); }
-.lanes div { display: flex; align-items: center; padding: 0 10px; font-size: 12px; line-height: 1.25; color: var(--ink-2); border-bottom: 1px solid var(--hair); overflow: hidden; }
+.legend .lock { width: 8px; height: 8px; border-radius: 1px; background: var(--ink); transform: rotate(45deg); }
+
+/* Stepper / Minimap strip above flow */
+.stepper-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  background: var(--subtle); border: 1px solid var(--hair); border-radius: 10px; padding: 8px 12px;
+}
+.step-counter { font-size: 12.5px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.minimap { display: flex; gap: 4px; flex-wrap: wrap; flex: 1 1 320px; align-items: center; }
+.mm-dot {
+  height: 20px; min-width: 26px; padding: 0 5px; border-radius: 5px; border: 1px solid transparent;
+  font-size: 11px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+  color: var(--ink-2); background: var(--raised); border-color: var(--hair);
+  transition: transform 100ms ease, border-color 100ms ease;
+}
+.mm-dot:hover { border-color: var(--ink-2); }
+.mm-dot.sel { background: var(--ink); color: var(--plane); border-color: var(--ink); transform: translateY(-1px); }
+.mm-dot::before { content: ""; width: 6px; height: 6px; border-radius: 50%; margin-right: 4px; background: var(--c, var(--do)); flex-shrink: 0; }
+.mm-dot.sel::before { background: var(--plane); }
+
+/* Swimlane flow */
+.flow-wrap { position: relative; border: 1px solid var(--hair); border-radius: 10px; overflow: hidden; background: var(--lane-b); }
+.flow { display: flex; }
+.lanes { flex: 0 0 156px; border-right: 1px solid var(--hair); background: var(--surface); z-index: 2; }
+.lanes div {
+  display: flex; align-items: center; padding: 0 12px; font-size: 12px; font-weight: 500;
+  line-height: 1.3; color: var(--ink-2); border-bottom: 1px solid var(--hair); overflow: hidden;
+}
 .lanes div:last-child { border-bottom: 0; }
-.scroll { overflow-x: auto; flex: 1 1 auto; min-width: 0; }
+.scroll { overflow-x: auto; flex: 1 1 auto; min-width: 0; scroll-behavior: smooth; }
+.scroll-hint {
+  position: absolute; right: 0; top: 0; bottom: 0; width: 34px; pointer-events: none;
+  background: linear-gradient(to right, transparent, var(--surface));
+  opacity: 0; transition: opacity 150ms ease;
+}
+.flow-wrap.can-scroll-right .scroll-hint { opacity: 0.9; }
 svg { display: block; }
 svg text { font-family: var(--text); fill: var(--ink); }
-.node rect.box { fill: var(--raised); stroke: var(--axis); stroke-width: 1; }
+.node rect.box { fill: var(--raised); stroke: var(--axis); stroke-width: 1.1; }
 .node { cursor: pointer; }
 .node:hover rect.box { stroke: var(--ink-2); }
-.node.sel rect.box { stroke: var(--hot); stroke-width: 2; }
-.node .sid { font-size: 10px; fill: var(--muted); }
-.node .nm { font-size: 11.5px; font-weight: 500; }
-.node .tm { font-size: 10px; fill: var(--ink-2); }
-.edge { fill: none; stroke: var(--muted); stroke-linejoin: round; stroke-linecap: round; opacity: 0.75; }
+.node.sel rect.box { stroke: var(--hot); stroke-width: 2.2; }
+.node .sid { font-size: 11px; font-weight: 600; fill: var(--muted); }
+.node .nm { font-size: 12px; font-weight: 500; }
+.node .tm { font-size: 11px; fill: var(--ink-2); }
+.edge { fill: none; stroke: var(--muted); stroke-linejoin: round; stroke-linecap: round; opacity: 0.72; }
 .edge.back { stroke: var(--ink-2); stroke-dasharray: 5 4; }
 .edge.hot { stroke: var(--hot); opacity: 1; }
 .pill rect { fill: var(--surface); stroke: var(--axis); }
-.pill text { font-size: 10.5px; fill: var(--ink-2); }
-.detail { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 18px; border-top: 1px solid var(--hair); padding-top: 14px; }
-.detail dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 0; font-size: 13px; }
-.detail dt { color: var(--muted); }
+.pill text { font-size: 11px; fill: var(--ink-2); font-weight: 500; }
+
+/* Vertical step list (clean mobile default & optional desktop view) */
+.vlist { display: flex; flex-direction: column; gap: 8px; }
+.vcard {
+  display: grid; grid-template-columns: 4px minmax(0, 1fr) auto; gap: 12px; align-items: start;
+  padding: 10px 12px; border: 1px solid var(--hair); border-radius: 10px;
+  background: var(--raised); cursor: pointer; text-align: left; width: 100%;
+}
+.vcard:hover { border-color: var(--ink-2); }
+.vcard.sel { border-color: var(--hot); box-shadow: 0 0 0 1px var(--hot); }
+.vcard .bar { width: 4px; height: 100%; min-height: 36px; border-radius: 2px; }
+.vcard .vmeta { font-size: 11.5px; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; }
+.vcard .vtitle { font-size: 13.5px; font-weight: 600; color: var(--ink); margin-top: 2px; }
+.vcard .vtimes { font-size: 12px; color: var(--ink-2); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* Step detail card */
+.detail {
+  display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 20px;
+  border-top: 1px solid var(--hair); padding-top: 16px;
+}
+.detail dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; margin: 0; font-size: 13px; align-content: start; }
+.detail dt { color: var(--muted); font-weight: 500; }
 .detail dd { margin: 0; }
 .detail ul { margin: 6px 0 0; padding-left: 18px; }
-.bars { display: flex; flex-direction: column; gap: 5px; }
-.row { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 10px; align-items: center; font-size: 12px; }
-.row .lab { color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.track { display: flex; align-items: center; gap: 2px; min-width: 0; height: 16px; cursor: default; }
-.seg { height: 12px; flex: 0 0 auto; }
-.seg.w { background: var(--check); }
-.seg.t { background: var(--do); }
+.detail li { margin-bottom: 3px; }
+
+/* AI Redesign Simulation Card */
+.sim-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.sim-card {
+  border: 1px solid var(--hair); border-radius: 10px; padding: 14px; background: var(--subtle);
+  display: flex; flex-direction: column; gap: 10px;
+}
+.sim-card h3 { font-size: 14px; }
+.sim-card .sim-desc { font-size: 12px; color: var(--ink-2); line-height: 1.35; }
+.sim-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; border-top: 1px solid var(--hair); padding-top: 10px; }
+.sim-m { display: flex; flex-direction: column; gap: 2px; }
+.sim-m b { font-family: var(--display); font-size: 17px; font-variant-numeric: tabular-nums; }
+.sim-m span { font-size: 11px; color: var(--muted); }
+.sim-m b.good { color: var(--good); }
+.sim-m b.bad { color: var(--bad); }
+.ceiling-banner {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 9px 12px; border-radius: 8px; background: var(--subtle); border: 1px solid var(--hair);
+  font-size: 12.5px; color: var(--ink-2);
+}
+.ceiling-bar { flex: 0 0 140px; height: 8px; border-radius: 4px; background: var(--hair); overflow: hidden; }
+.ceiling-fill { height: 100%; background: var(--wait-bar); border-radius: 4px; }
+
+/* Time breakdown bars — outlier-proof & readable labels */
+.bars { display: flex; flex-direction: column; gap: 6px; }
+.row {
+  display: grid; grid-template-columns: minmax(0, 310px) minmax(0, 1fr);
+  gap: 12px; align-items: center; font-size: 12.5px; cursor: pointer;
+  padding: 2px 4px; border-radius: 6px;
+}
+.row:hover { background: var(--subtle); }
+.row.sel { background: var(--wash); }
+.row .lab { color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .lab .sid { color: var(--muted); font-size: 11.5px; margin-right: 4px; font-variant-numeric: tabular-nums; }
+.track { display: flex; align-items: center; gap: 2px; min-width: 0; height: 18px; }
+.seg { height: 12px; flex: 0 0 auto; border-radius: 2px; }
+.seg.w { background: var(--wait-bar); }
+.seg.t { background: var(--work-bar); }
 .seg.e { border-radius: 0 4px 4px 0; }
-.track .val { margin-left: 6px; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.tip { position: fixed; z-index: 20; pointer-events: none; background: var(--raised); color: var(--ink); border: 1px solid var(--axis); border-radius: 8px; padding: 8px 10px; font-size: 12px; max-width: 280px; box-shadow: 0 6px 20px rgba(0,0,0,0.14); }
-.tip b { display: block; margin-bottom: 2px; }
+.seg.capped {
+  background: repeating-linear-gradient(
+    -55deg, var(--wait-bar), var(--wait-bar) 6px, rgba(255,255,255,0.35) 6px, rgba(255,255,255,0.35) 9px
+  );
+}
+.track .val { margin-left: 7px; color: var(--ink-2); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.outlier-tag {
+  margin-left: 6px; font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 999px;
+  background: var(--bad-bg); color: var(--bad); white-space: nowrap;
+}
+.outlier-note { font-size: 12px; color: var(--muted); }
+
+/* Table */
 table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
-th, td { text-align: left; padding: 7px 10px 7px 0; border-bottom: 1px solid var(--hair); vertical-align: top; }
-th { font-weight: 500; color: var(--muted); font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase; }
+th, td { text-align: left; padding: 8px 10px 8px 0; border-bottom: 1px solid var(--hair); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase; }
 td.n { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tablewrap { overflow-x: auto; }
-.map { display: flex; flex-direction: column; gap: 14px; }
-.unit { display: flex; flex-direction: column; gap: 6px; }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip { font: inherit; font-size: 12px; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--hair); color: var(--muted); background: transparent; }
-button.chip { color: var(--ink); border-color: var(--axis); background: var(--raised); cursor: pointer; }
-button.chip:hover { border-color: var(--ink-2); }
-button.chip.on { background: var(--wash); border-color: var(--do); }
-.note { color: var(--ink-2); font-size: 12.5px; max-width: 86ch; }
-details summary { cursor: pointer; color: var(--ink-2); }
-@media (max-width: 720px) {
-  .detail { grid-template-columns: minmax(0, 1fr); }
-  .lanes { flex-basis: 96px; }
-  .row { grid-template-columns: minmax(0, 120px) minmax(0, 1fr); }
-  h1 { font-size: 22px; }
-}
-@media (prefers-reduced-motion: no-preference) { .node rect.box, .edge { transition: stroke 120ms ease; } }
-</style>
 
+/* Directory */
+.dir-controls { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.dir-search { flex: 1 1 240px; max-width: 360px; }
+.toggle-label { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink-2); cursor: pointer; user-select: none; }
+.map { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.unit {
+  border: 1px solid var(--hair); border-radius: 10px; padding: 12px 14px; background: var(--subtle);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.unit-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.unit-count { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.unit-list { display: flex; flex-direction: column; gap: 4px; }
+.pitem {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+  font-size: 12.5px; padding: 5px 8px; border-radius: 6px; border: 1px solid transparent;
+  text-align: left; width: 100%; background: transparent; color: var(--muted);
+}
+button.pitem { color: var(--ink); background: var(--raised); border-color: var(--hair); cursor: pointer; }
+button.pitem:hover { border-color: var(--ink-2); }
+button.pitem.on { background: var(--wash); border-color: var(--do); color: var(--do); font-weight: 500; }
+.pitem .pvol { font-size: 11px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.note { color: var(--muted); font-size: 12.5px; max-width: 88ch; }
+.tip {
+  position: fixed; z-index: 30; pointer-events: none; background: var(--raised); color: var(--ink);
+  border: 1px solid var(--axis); border-radius: 8px; padding: 8px 10px; font-size: 12px;
+  max-width: 290px; box-shadow: 0 8px 24px rgba(0,0,0,0.16);
+}
+.tip b { display: block; margin-bottom: 2px; }
+
+@media (max-width: 900px) {
+  .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sim-grid { grid-template-columns: minmax(0, 1fr); }
+  .detail { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 720px) {
+  h1 { font-size: 23px; }
+  .panel { padding: 15px; }
+  .row { grid-template-columns: minmax(0, 1fr); gap: 3px; padding: 5px 2px; border-bottom: 1px solid var(--hair); border-radius: 0; }
+  .row .lab { white-space: normal; }
+  .lanes { flex-basis: 112px; }
+  .map { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+</head>
+<body>
 <div class="wrap">
-  <header class="section">
-    <span class="eyebrow">Baseline process library, 2019 to 2022 practice</span>
-    <h1>Process Explorer</h1>
-    <p class="lede">Each process is drawn as it ran before any redesign: who does each step, where work waits, where it loops back and which checks are mandatory. Pick an organisation, then a process.</p>
+  <header class="topbar">
+    <div>
+      <span class="eyebrow">Operating Model Atlas · 2019–2022 Baseline Practice</span>
+      <h1>Process Explorer</h1>
+      <p class="lede">443 step-by-step workflows across 11 organisation types: who does each step, where work waits, where it loops back, and how AI redesign options change cycle time and defect risk.</p>
+    </div>
+    <button class="btn sm" id="themeBtn" type="button" aria-label="Toggle color theme">Theme</button>
   </header>
 
   <div class="controls">
     <div class="field"><label for="org">Organisation</label><select id="org"></select></div>
     <div class="field"><label for="wf">Process</label><select id="wf"></select></div>
-    <div class="nav"><button class="btn" id="prev" type="button" aria-label="Previous process">Previous</button><button class="btn" id="next" type="button" aria-label="Next process">Next</button></div>
+    <div class="nav">
+      <button class="btn" id="prev" type="button" aria-label="Previous process">← Prev</button>
+      <button class="btn" id="next" type="button" aria-label="Next process">Next →</button>
+    </div>
   </div>
 
   <section class="panel">
@@ -140,23 +312,82 @@ details summary { cursor: pointer; color: var(--ink-2); }
   </section>
 
   <section class="panel">
-    <div class="head"><h2>How the work flows</h2>
-      <p class="sub">Read left to right. Each row is one role, each box one step, with its hands-on time and the wait before it. Thicker lines carry more cases. Select a step to see what the person does.</p></div>
+    <div class="panel-head">
+      <div class="head">
+        <h2>How the work flows</h2>
+        <p class="sub">Each row is one role; each card is one step with typical hands-on time and wait. Select any step (or use ← / → keys) to inspect its details and branches.</p>
+      </div>
+      <div class="seg-group" role="tablist" aria-label="Flow display mode">
+        <button type="button" id="modeSwim" class="active">Swimlane</button>
+        <button type="button" id="modeList">Step list</button>
+      </div>
+    </div>
     <div class="legend" id="legend"></div>
-    <div class="flow"><div class="lanes" id="lanes"></div><div class="scroll" id="scroll" tabindex="0" aria-label="Flow diagram, scrolls sideways"></div></div>
+    <div class="stepper-bar">
+      <div class="nav">
+        <button class="btn sm" id="stepPrev" type="button" aria-label="Previous step">← Step</button>
+        <button class="btn sm" id="stepNext" type="button" aria-label="Next step">Step →</button>
+      </div>
+      <span class="step-counter" id="stepCounter"></span>
+      <div class="minimap" id="minimap" aria-label="Jump to step"></div>
+    </div>
+    <div id="flowContainer">
+      <div class="flow-wrap" id="flowWrap">
+        <div class="flow">
+          <div class="lanes" id="lanes"></div>
+          <div class="scroll" id="scroll" tabindex="0" aria-label="Swimlane flow diagram"></div>
+        </div>
+        <div class="scroll-hint" aria-hidden="true"></div>
+      </div>
+    </div>
+    <div class="vlist" id="vlist" hidden></div>
     <div class="detail" id="detail"></div>
   </section>
 
-  <section class="panel">
-    <div class="head"><h2 id="timehead"></h2>
-      <p class="sub">One bar per step, using the most common values: the wait before the step, then the hands-on time. A case does not visit every step, so the bars do not add up to the cycle time above.</p></div>
-    <div class="legend"><span><i style="background:var(--check)"></i>Waiting before the step</span><span><i style="background:var(--do)"></i>Hands-on time</span></div>
-    <div class="bars" id="bars"></div>
-    <details><summary>Show the steps as a table</summary><div class="tablewrap"><table id="table"></table></div></details>
+  <section class="panel" id="simPanel" hidden>
+    <div class="panel-head">
+      <div class="head">
+        <h2>What if AI agents ran this process?</h2>
+        <p class="sub">Sensitivity simulation for this workflow under central assumptions (1.0× = as-is baseline; not a live measurement).</p>
+      </div>
+      <div class="seg-group" role="tablist" aria-label="Control retention policy">
+        <button type="button" id="simAll" class="active">All controls kept</button>
+        <button type="button" id="simLegal">Legal controls only</button>
+      </div>
+    </div>
+    <div class="ceiling-banner" id="ceilingBanner"></div>
+    <div class="sim-grid" id="simGrid"></div>
   </section>
 
   <section class="panel">
-    <div class="head"><h2 id="maphead"></h2><p class="sub" id="mapsub"></p></div>
+    <div class="panel-head">
+      <div class="head">
+        <h2 id="timehead"></h2>
+        <p class="sub">Typical wait before each step plus hands-on work. Because cases branch, step times do not sum directly to median cycle time. Click any bar to inspect that step above.</p>
+      </div>
+      <div class="seg-group" role="tablist" aria-label="Time chart mode">
+        <button type="button" id="barSorted" class="active">Longest first</button>
+        <button type="button" id="barOrder">Step order</button>
+        <button type="button" id="barTable">Table</button>
+      </div>
+    </div>
+    <div class="legend" id="barLegend">
+      <span><i style="background:var(--wait-bar)"></i>Wait before step</span>
+      <span><i style="background:var(--work-bar)"></i>Hands-on work</span>
+    </div>
+    <p class="outlier-note" id="outlierNote" hidden></p>
+    <div class="bars" id="bars"></div>
+    <div class="tablewrap" id="tableWrap" hidden><table id="table"></table></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div class="head"><h2 id="maphead"></h2><p class="sub" id="mapsub"></p></div>
+    </div>
+    <div class="dir-controls">
+      <input type="search" id="dirFilter" class="dir-search" placeholder="Filter processes by name or unit…">
+      <label class="toggle-label"><input type="checkbox" id="onlyDocs" checked> Show documented workflows only</label>
+    </div>
     <div class="map" id="map"></div>
   </section>
 
@@ -166,12 +397,20 @@ details summary { cursor: pointer; color: var(--ink-2); }
 
 <script>
 const DATA = /*DATA*/;
-const GROUP = {intake:'do',data_entry:'do',lookup:'do',analysis:'do',drafting:'do',communication:'do',coordination:'do',physical:'do',travel:'do',
-  judgment:'check',validation:'check',review:'check',approval:'check',system_auto:'auto',external_wait:'ext'};
-const GLABEL = {do:'Hands-on work', check:'Check, review or approve', auto:'Automated', ext:'Waiting on an outside party'};
+const GROUP = {
+  intake:'do', data_entry:'do', lookup:'do', analysis:'do', drafting:'do',
+  communication:'do', coordination:'do', physical:'do', travel:'do',
+  judgment:'check', validation:'check', review:'check', approval:'check',
+  system_auto:'auto', external_wait:'ext'
+};
+const GLABEL = {
+  do:'Hands-on work', check:'Check, review or approve',
+  auto:'Automated', ext:'Waiting on outside party'
+};
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const NS = 'http://www.w3.org/2000/svg';
+
 function dur(min) {
   if (min >= 1440) return (min / 1440).toFixed(min >= 14400 ? 0 : 1) + ' d';
   if (min >= 60) return (min / 60).toFixed(1) + ' h';
@@ -185,10 +424,13 @@ function wrapText(s, max, lines) {
   let cur = '';
   for (const w of words) {
     if ((cur + ' ' + w).trim().length <= max) cur = (cur + ' ' + w).trim();
-    else { out.push(cur); cur = w; }
+    else { if (cur) out.push(cur); cur = w; }
   }
   if (cur) out.push(cur);
-  if (out.length > lines) { out.length = lines; out[lines - 1] = out[lines - 1].slice(0, max - 1).replace(/\s+\S*$/, '') + '…'; }
+  if (out.length > lines) {
+    out.length = lines;
+    out[lines - 1] = out[lines - 1].slice(0, max - 1).replace(/\s+\S*$/, '') + '…';
+  }
   return out;
 }
 function el(tag, attrs, text) {
@@ -199,6 +441,9 @@ function el(tag, attrs, text) {
 }
 
 let org = null, wf = null, selected = null;
+let flowMode = window.innerWidth <= 720 ? 'list' : 'swim';
+let barMode = 'sorted';
+let simPolicy = 'all';
 
 function roleName(w, r) {
   if (r === 'system') return 'Automated';
@@ -206,19 +451,27 @@ function roleName(w, r) {
   return w.roles[r] || r;
 }
 
+function updateScrollHint() {
+  const sc = $('scroll');
+  const wrap = $('flowWrap');
+  if (!sc || !wrap) return;
+  wrap.classList.toggle('can-scroll-right', sc.scrollWidth - sc.clientWidth - sc.scrollLeft > 12);
+}
+
 function drawFlow(w) {
-  const CW = 152, NW = 134, NH = 60, LH = 106, PAD = 14;
+  const CW = 186, NW = 162, NH = 72, LH = 124, PAD = 16;
   const laneIds = [];
   w.steps.forEach(s => { if (!laneIds.includes(s.role)) laneIds.push(s.role); });
   const idx = {};
   w.steps.forEach((s, i) => idx[s.id] = i);
   const nodes = w.steps.map((s, i) => {
     const lane = laneIds.indexOf(s.role);
-    return {s, i, lane, x: PAD + i * CW, y: lane * LH + (LH - NH) / 2, cy: lane * LH + LH / 2, laneTop: lane * LH};
+    return {s, i, lane, x: PAD + i * CW, y: lane * LH + 18, cy: lane * LH + 18 + NH / 2, laneTop: lane * LH};
   });
   const endRows = Math.max(1, ...w.steps.map(s => s.next.filter(n => n[0] === 'END').length));
-  const outTop = laneIds.length * LH, outH = endRows * 30 + 22;
+  const outTop = laneIds.length * LH, outH = endRows * 32 + 24;
   const W = PAD * 2 + w.steps.length * CW, H = outTop + outH;
+
   const svg = el('svg', {width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Swimlane flow of ' + w.name});
   const defs = el('defs', {});
   for (const [id, cssVar] of [['ah', '--muted'], ['ahb', '--ink-2'], ['ahh', '--hot']]) {
@@ -227,129 +480,284 @@ function drawFlow(w) {
     defs.appendChild(m);
   }
   svg.appendChild(defs);
+
   laneIds.forEach((_, l) => svg.appendChild(el('rect', {x: 0, y: l * LH, width: W, height: LH, style: `fill: var(${l % 2 ? '--lane-a' : '--lane-b'})`})));
   svg.appendChild(el('rect', {x: 0, y: outTop, width: W, height: outH, style: 'fill: var(--surface)'}));
   svg.appendChild(el('line', {x1: 0, x2: W, y1: outTop, y2: outTop, style: 'stroke: var(--hair)'}));
+
   const gEdges = el('g', {}), gNodes = el('g', {}), gPills = el('g', {});
   nodes.forEach(a => {
     const fwd = a.s.next.filter(n => n[0] !== 'END' && idx[n[0]] > a.i);
     const back = a.s.next.filter(n => n[0] !== 'END' && idx[n[0]] < a.i);
     const ends = a.s.next.filter(n => n[0] === 'END');
     const add = (d, prob, cls, label) => {
-      const p = el('path', {d, class: 'edge ' + cls, 'stroke-width': (1 + 2.6 * prob).toFixed(2), 'marker-end': `url(#${cls.includes('back') ? 'ahb' : 'ah'})`, 'data-from': a.s.id});
+      const p = el('path', {
+        d, class: 'edge ' + cls, 'stroke-width': (1.1 + 2.4 * prob).toFixed(2),
+        'marker-end': `url(#${cls.includes('back') ? 'ahb' : 'ah'})`, 'data-from': a.s.id
+      });
       p.appendChild(el('title', {}, label));
       gEdges.appendChild(p);
     };
     fwd.forEach((n, k) => {
-      const b = nodes[idx[n[0]]], y0 = a.cy + (k - (fwd.length - 1) / 2) * 9, gx = a.x + NW + 9, bx = b.x - 9;
-      const d = b.i === a.i + 1 ? `M${a.x + NW},${y0} H${gx} V${b.cy} H${b.x - 2}`
-        : `M${a.x + NW},${y0} H${gx} V${b.laneTop + 9 + (k % 3) * 4} H${bx} V${b.cy} H${b.x - 2}`;
+      const b = nodes[idx[n[0]]], y0 = a.cy + (k - (fwd.length - 1) / 2) * 9, gx = a.x + NW + 10, bx = b.x - 10;
+      const d = b.i === a.i + 1
+        ? `M${a.x + NW},${y0} H${gx} V${b.cy} H${b.x - 2}`
+        : `M${a.x + NW},${y0} H${gx} V${b.laneTop + 8 + (k % 3) * 4} H${bx} V${b.cy} H${b.x - 2}`;
       add(d, n[1], '', `${Math.round(n[1] * 100)}% of cases go from ${a.s.id} to ${b.s.id}`);
     });
     back.forEach((n, k) => {
-      const b = nodes[idx[n[0]]], ex = a.x + NW / 2 - 16 - k * 9, ch = a.laneTop + LH - 9 - (k % 3) * 4, tx = b.x + NW / 2 + 16 + (k % 3) * 6;
-      const d = b.lane > a.lane ? `M${ex},${a.y + NH} V${ch} H${tx} V${b.y - 2}` : `M${ex},${a.y + NH} V${ch} H${tx} V${b.y + NH + 2}`;
+      const b = nodes[idx[n[0]]], ex = a.x + NW / 2 - 18 - k * 9, ch = a.laneTop + LH - 10 - (k % 3) * 5, tx = b.x + NW / 2 + 18 + (k % 3) * 6;
+      const d = b.lane > a.lane
+        ? `M${ex},${a.y + NH} V${ch} H${tx} V${b.y - 2}`
+        : `M${ex},${a.y + NH} V${ch} H${tx} V${b.y + NH + 2}`;
       add(d, n[1], 'back', `${Math.round(n[1] * 100)}% of cases loop back from ${a.s.id} to ${b.s.id}`);
     });
     ends.forEach((n, k) => {
-      const ex = a.x + NW - 20 - k * 16, py = outTop + 12 + k * 30;
+      const ex = a.x + NW - 22 - k * 16, py = outTop + 12 + k * 32;
       add(`M${ex},${a.y + NH} V${py - 2}`, n[1], '', `${Math.round(n[1] * 100)}% of cases end here: ${n[2]}`);
       const g = el('g', {class: 'pill'});
       const label = String(n[2]).replace(/_/g, ' ');
-      const text = (label.length > 19 ? label.slice(0, 18) + '…' : label) + '  ' + Math.round(n[1] * 100) + '%';
-      g.appendChild(el('rect', {x: a.x + 2, y: py, width: NW - 4, height: 22, rx: 11}));
-      g.appendChild(el('text', {x: a.x + NW / 2, y: py + 15, 'text-anchor': 'middle'}, text));
+      const text = (label.length > 20 ? label.slice(0, 19) + '…' : label) + ' · ' + Math.round(n[1] * 100) + '%';
+      g.appendChild(el('rect', {x: a.x + 2, y: py, width: NW - 4, height: 24, rx: 12}));
+      g.appendChild(el('text', {x: a.x + NW / 2, y: py + 16, 'text-anchor': 'middle'}, text));
       g.appendChild(el('title', {}, `Ends as "${label}" for ${Math.round(n[1] * 100)}% of the cases that reach ${a.s.id}`));
       gPills.appendChild(g);
     });
-    const g = el('g', {class: 'node', tabindex: 0, role: 'button', 'data-id': a.s.id, 'aria-label': `${a.s.id} ${a.s.name}`});
-    g.appendChild(el('rect', {class: 'box', x: a.x, y: a.y, width: NW, height: NH, rx: 8}));
-    g.appendChild(el('rect', {x: a.x + 0.5, y: a.y + 6, width: 4, height: NH - 12, rx: 2, style: `fill: var(--${GROUP[a.s.kind] || 'do'})`}));
-    g.appendChild(el('text', {class: 'sid', x: a.x + 11, y: a.y + 13}, a.s.id));
+
+    const g = el('g', {class: 'node', tabindex: 0, role: 'button', 'data-id': a.s.id, 'data-x': a.x, 'aria-label': `${a.s.id} ${a.s.name}`});
+    g.appendChild(el('rect', {class: 'box', x: a.x, y: a.y, width: NW, height: NH, rx: 9}));
+    g.appendChild(el('rect', {x: a.x + 1, y: a.y + 8, width: 4, height: NH - 16, rx: 2, style: `fill: var(--${GROUP[a.s.kind] || 'do'})`}));
+    g.appendChild(el('text', {class: 'sid', x: a.x + 12, y: a.y + 16}, a.s.id));
     if (a.s.control) {
-      const d = el('rect', {x: a.x + NW - 15, y: a.y + 6, width: 7, height: 7, transform: `rotate(45 ${a.x + NW - 11.5} ${a.y + 9.5})`, style: 'fill: var(--ink)'});
+      const d = el('rect', {x: a.x + NW - 16, y: a.y + 7, width: 7.5, height: 7.5, rx: 1, transform: `rotate(45 ${a.x + NW - 12.25} ${a.y + 10.75})`, style: 'fill: var(--ink)'});
       d.appendChild(el('title', {}, 'Mandatory control: ' + a.s.control[1]));
       g.appendChild(d);
     }
-    wrapText(a.s.name, 22, 2).forEach((line, li) => g.appendChild(el('text', {class: 'nm', x: a.x + 11, y: a.y + 27 + li * 13}, line)));
-    g.appendChild(el('text', {class: 'tm', x: a.x + 11, y: a.y + NH - 6}, `${dur(a.s.touch[1])} · wait ${dur(a.s.wait[1])}`));
-    g.addEventListener('click', () => select(a.s.id));
-    g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(a.s.id); } });
+    wrapText(a.s.name, 24, 2).forEach((line, li) => g.appendChild(el('text', {class: 'nm', x: a.x + 12, y: a.y + 33 + li * 15}, line)));
+    g.appendChild(el('text', {class: 'tm', x: a.x + 12, y: a.y + NH - 8}, `${dur(a.s.touch[1])} · wait ${dur(a.s.wait[1])}`));
+    g.addEventListener('click', () => select(a.s.id, false));
+    g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(a.s.id, false); } });
     gNodes.appendChild(g);
   });
+
   svg.appendChild(gEdges); svg.appendChild(gPills); svg.appendChild(gNodes);
   $('scroll').replaceChildren(svg);
   $('scroll').scrollLeft = 0;
-  const lanes = laneIds.map(r => `<div style="height:${LH}px">${esc(roleName(w, r))}</div>`).join('') + `<div style="height:${outH}px">How cases end</div>`;
-  $('lanes').innerHTML = lanes;
+  $('lanes').innerHTML = laneIds.map(r => `<div style="height:${LH}px">${esc(roleName(w, r))}</div>`).join('') + `<div style="height:${outH}px">How cases end</div>`;
+  requestAnimationFrame(updateScrollHint);
+
+  // Build minimap strip
+  $('minimap').innerHTML = w.steps.map(s => {
+    const grp = GROUP[s.kind] || 'do';
+    return `<button type="button" class="mm-dot" data-id="${esc(s.id)}" style="--c:var(--${grp})" title="${esc(s.id)}: ${esc(s.name)}">${esc(s.id)}</button>`;
+  }).join('');
+  $('minimap').querySelectorAll('.mm-dot').forEach(b => b.addEventListener('click', () => select(b.dataset.id, true)));
+
+  // Build vertical step list
+  $('vlist').innerHTML = w.steps.map(s => {
+    const grp = GROUP[s.kind] || 'do';
+    return `<button type="button" class="vcard" data-id="${esc(s.id)}">
+      <span class="bar" style="background:var(--${grp})"></span>
+      <div>
+        <div class="vmeta"><span>${esc(s.id)}</span><span>${esc(roleName(w, s.role))}</span>${s.control ? '<span>◆ Control</span>' : ''}</div>
+        <div class="vtitle">${esc(s.name)}</div>
+      </div>
+      <div class="vtimes"><div>${dur(s.touch[1])} work</div><div style="color:var(--muted)">${dur(s.wait[1])} wait</div></div>
+    </button>`;
+  }).join('');
+  $('vlist').querySelectorAll('.vcard').forEach(b => b.addEventListener('click', () => select(b.dataset.id, false)));
+  applyFlowMode();
 }
 
-function select(id) {
+function applyFlowMode() {
+  const isSwim = flowMode === 'swim';
+  $('flowContainer').hidden = !isSwim;
+  $('vlist').hidden = isSwim;
+  $('modeSwim').classList.toggle('active', isSwim);
+  $('modeList').classList.toggle('active', !isSwim);
+  if (isSwim) requestAnimationFrame(updateScrollHint);
+}
+
+function select(id, scrollIntoView) {
   selected = id;
-  const s = wf.steps.find(x => x.id === id);
+  const sIdx = wf.steps.findIndex(x => x.id === id);
+  const s = wf.steps[sIdx];
+  if (!s) return;
+  $('stepCounter').textContent = `Step ${sIdx + 1} of ${wf.steps.length}`;
   document.querySelectorAll('.node').forEach(n => n.classList.toggle('sel', n.dataset.id === id));
+  document.querySelectorAll('.mm-dot').forEach(n => n.classList.toggle('sel', n.dataset.id === id));
+  document.querySelectorAll('.vcard').forEach(n => n.classList.toggle('sel', n.dataset.id === id));
+  document.querySelectorAll('.row').forEach(n => n.classList.toggle('sel', n.dataset.id === id));
   document.querySelectorAll('.edge').forEach(e => {
     const hot = e.dataset.from === id;
     e.classList.toggle('hot', hot);
     e.setAttribute('marker-end', `url(#${hot ? 'ahh' : e.classList.contains('back') ? 'ahb' : 'ah'})`);
   });
+
+  if (scrollIntoView && flowMode === 'swim') {
+    const node = document.querySelector(`.node[data-id="${CSS.escape(id)}"]`);
+    const sc = $('scroll');
+    if (node && sc) {
+      const x = Number(node.dataset.x || 0);
+      sc.scrollTo({left: Math.max(0, x - sc.clientWidth / 2 + 80), behavior: 'smooth'});
+    }
+  }
+
   const names = Object.fromEntries(wf.steps.map(x => [x.id, x.name]));
-  const next = s.next.map(n => `<li>${Math.round(n[1] * 100)}%: ${n[0] === 'END' ? 'the case ends (' + esc(String(n[2]).replace(/_/g, ' ')) + ')' : 'on to ' + esc(n[0]) + ', ' + esc(names[n[0]])}</li>`).join('');
-  const tier = {A: 'a sourced number', B: 'a sourced description of the practice', C: "the author's estimate"}[s.tier];
-  $('detail').innerHTML = `<div><span class="eyebrow">${esc(s.id)} · ${esc(roleName(wf, s.role))}</span><h3 style="font-size:16px;margin:2px 0 6px">${esc(s.name)}</h3><p>${esc(s.desc)}</p>
-    <p style="margin-top:10px;color:var(--ink-2)">What happens next</p><ul>${next}</ul></div>
-    <dl><dt>Kind</dt><dd>${esc(s.kind.replace(/_/g, ' '))} (${GLABEL[GROUP[s.kind] || 'do'].toLowerCase()})</dd>
-    <dt>Hands-on</dt><dd>${dur(s.touch[1])} most often (${dur(s.touch[0])} to ${dur(s.touch[2])})</dd>
-    <dt>Wait before</dt><dd>${dur(s.wait[1])} most often (${dur(s.wait[0])} to ${dur(s.wait[2])})${s.cause && s.cause !== 'none' ? ', ' + esc(s.cause.replace(/_/g, ' ')) : ''}</dd>
-    <dt>Control</dt><dd>${s.control ? esc(s.control[1]) + ' (' + esc(s.control[0].replace(/_/g, ' ')) + '; ' + esc(s.control[2].replace(/_/g, ' ')) + ')' : 'None'}</dd>
-    <dt>Evidence</dt><dd>Step rests on ${tier}. Times are usually estimates.</dd></dl>`;
+  const next = s.next.map(n => `<li><b>${Math.round(n[1] * 100)}%</b> — ${n[0] === 'END' ? 'case ends (' + esc(String(n[2]).replace(/_/g, ' ')) + ')' : 'to ' + esc(n[0]) + ', ' + esc(names[n[0]])}</li>`).join('');
+  const tier = {A: 'sourced number', B: 'sourced practice description', C: "author's estimate"}[s.tier];
+  $('detail').innerHTML = `
+    <div>
+      <span class="eyebrow">${esc(s.id)} · ${esc(roleName(wf, s.role))}</span>
+      <h3 style="font-size:16px;margin:3px 0 6px">${esc(s.name)}</h3>
+      <p style="color:var(--ink-2)">${esc(s.desc)}</p>
+      <p style="margin-top:10px;font-weight:600;font-size:12.5px">What happens next</p>
+      <ul style="font-size:13px;color:var(--ink-2)">${next}</ul>
+    </div>
+    <dl>
+      <dt>Kind</dt><dd>${esc(s.kind.replace(/_/g, ' '))} (${GLABEL[GROUP[s.kind] || 'do'].toLowerCase()})</dd>
+      <dt>Hands-on</dt><dd><b>${dur(s.touch[1])}</b> typical (${dur(s.touch[0])} – ${dur(s.touch[2])})</dd>
+      <dt>Wait before</dt><dd><b>${dur(s.wait[1])}</b> typical (${dur(s.wait[0])} – ${dur(s.wait[2])})${s.cause && s.cause !== 'none' ? ' · ' + esc(s.cause.replace(/_/g, ' ')) : ''}</dd>
+      <dt>Control</dt><dd>${s.control ? esc(s.control[1]) + ' (' + esc(s.control[0].replace(/_/g, ' ')) + '; ' + esc(s.control[2].replace(/_/g, ' ')) + ')' : 'None'}</dd>
+      <dt>Evidence</dt><dd>Tier ${esc(s.tier)} (${tier}). Durations are typically estimates.</dd>
+    </dl>`;
+}
+
+function drawSim(w) {
+  const sim = w.sim;
+  if (!sim || !sim.role_for_role) { $('simPanel').hidden = true; return; }
+  $('simPanel').hidden = false;
+  const fwPct = Math.round((sim.fw || 0) * 100);
+  $('ceilingBanner').innerHTML = `
+    <div class="ceiling-bar"><div class="ceiling-fill" style="width:${fwPct}%"></div></div>
+    <span><b>${fwPct}% fixed wait floor</b> — share of baseline elapsed time spent waiting on outside parties, physical transit, or fixed schedules that no AI design removes.</span>`;
+
+  const ownKey = simPolicy === 'all' ? 'case_owner_all' : 'case_owner_legal';
+  const chkKey = simPolicy === 'all' ? 'checker_all' : 'checker_legal';
+  const cards = [
+    ['Role for role', 'One AI agent per existing role; keeps every handoff and check.', sim.role_for_role],
+    ['Case owner', simPolicy === 'all' ? 'One agent owns the case; people stay at every control.' : 'One agent owns the case; people stay only where law requires.', sim[ownKey]],
+    ['Independent checker', simPolicy === 'all' ? 'Separate verifier audits outputs; people stay at every control.' : 'Separate verifier audits outputs; people stay only where law requires.', sim[chkKey]],
+  ];
+  $('simGrid').innerHTML = cards.map(([title, desc, vals]) => {
+    if (!vals) return '';
+    const [elV, pV, dV] = vals;
+    const dCls = dV <= 0.95 ? 'good' : (dV >= 1.05 ? 'bad' : '');
+    const eCls = elV <= 0.85 ? 'good' : (elV > 1.05 ? 'bad' : '');
+    return `<div class="sim-card">
+      <div><h3>${title}</h3><p class="sim-desc">${desc}</p></div>
+      <div class="sim-metrics">
+        <div class="sim-m"><b class="${eCls}">${elV.toFixed(2)}×</b><span>elapsed time</span></div>
+        <div class="sim-m"><b class="${pV <= 0.8 ? 'good' : ''}">${pV.toFixed(2)}×</b><span>people's time</span></div>
+        <div class="sim-m"><b class="${dCls}">${dV.toFixed(2)}×</b><span>escaped defects</span></div>
+      </div>
+    </div>`;
+  }).join('');
 }
 
 function drawBars(w) {
-  const max = Math.max(...w.steps.map(s => s.touch[1] + s.wait[1]), 1);
-  $('bars').innerHTML = w.steps.map(s => {
-    const ww = s.wait[1] / max * 100, tw = s.touch[1] / max * 100;
-    return `<div class="row"><span class="lab" title="${esc(s.name)}">${esc(s.id)} ${esc(s.name)}</span>
-      <div class="track" data-id="${esc(s.id)}">${ww > 0.15 ? `<span class="seg w${tw > 0.15 ? '' : ' e'}" style="width:calc(${ww.toFixed(2)}% * 0.78)"></span>` : ''}${tw > 0.15 ? `<span class="seg t e" style="width:calc(${tw.toFixed(2)}% * 0.78)"></span>` : ''}<span class="val">${dur(s.touch[1] + s.wait[1])}</span></div></div>`;
+  const isTable = barMode === 'table';
+  $('bars').hidden = isTable;
+  $('barLegend').hidden = isTable;
+  $('tableWrap').hidden = !isTable;
+
+  const totals = w.steps.map(s => s.touch[1] + s.wait[1]);
+  const sortedTotals = [...totals].sort((a, b) => a - b);
+  const p85 = sortedTotals[Math.min(sortedTotals.length - 1, Math.floor(sortedTotals.length * 0.85))] || 1;
+  const rawMax = Math.max(...totals, 1);
+  // Detect severe outlier crushing (e.g., one rare 2-day exception crushing 25 normal steps)
+  const capThreshold = (sortedTotals.length >= 6 && rawMax > p85 * 4.5 && p85 > 0) ? p85 * 2.2 : rawMax;
+  const hasCapped = capThreshold < rawMax;
+  const scaleMax = hasCapped ? capThreshold : rawMax;
+
+  const ordered = barMode === 'sorted'
+    ? [...w.steps].sort((a, b) => (b.touch[1] + b.wait[1]) - (a.touch[1] + a.wait[1]))
+    : w.steps;
+
+  if (!isTable && hasCapped) {
+    const nCap = ordered.filter(s => s.touch[1] + s.wait[1] > scaleMax).length;
+    $('outlierNote').hidden = false;
+    $('outlierNote').textContent = `Scale capped at ${dur(scaleMax)} so normal steps stay readable; ${nCap} rare/long ${nCap === 1 ? 'step is' : 'steps are'} hatched with exact duration shown.`;
+  } else {
+    $('outlierNote').hidden = true;
+  }
+
+  $('bars').innerHTML = ordered.map(s => {
+    const total = s.touch[1] + s.wait[1];
+    const capped = hasCapped && total > scaleMax;
+    const ww = capped ? 72 : Math.min(72, (s.wait[1] / scaleMax) * 72);
+    const tw = capped ? 0 : Math.min(72 - ww, (s.touch[1] / scaleMax) * 72);
+    const selCls = s.id === selected ? ' sel' : '';
+    return `<div class="row${selCls}" data-id="${esc(s.id)}">
+      <span class="lab" title="${esc(s.id)} ${esc(s.name)}"><span class="sid">${esc(s.id)}</span>${esc(s.name)}</span>
+      <div class="track" data-id="${esc(s.id)}">
+        ${ww > 0.35 ? `<span class="seg w${capped ? ' capped e' : (tw > 0.35 ? '' : ' e')}" style="width:${ww.toFixed(2)}%"></span>` : ''}
+        ${tw > 0.35 ? `<span class="seg t e" style="width:${tw.toFixed(2)}%"></span>` : ''}
+        <span class="val">${dur(total)}</span>
+        ${capped ? '<span class="outlier-tag">off-scale</span>' : ''}
+      </div>
+    </div>`;
   }).join('');
+
   $('table').innerHTML = '<thead><tr><th>Step</th><th>Who</th><th>Kind</th><th>Hands-on</th><th>Wait before</th><th>Control</th><th>Evidence</th></tr></thead><tbody>' +
-    w.steps.map(s => `<tr><td>${esc(s.id)} ${esc(s.name)}</td><td>${esc(roleName(w, s.role))}</td><td>${esc(s.kind.replace(/_/g, ' '))}</td><td class="n">${dur(s.touch[1])}</td><td class="n">${dur(s.wait[1])}</td><td>${s.control ? esc(s.control[1]) : ''}</td><td>${esc(s.tier)}</td></tr>`).join('') + '</tbody>';
+    w.steps.map(s => `<tr><td><b>${esc(s.id)}</b> ${esc(s.name)}</td><td>${esc(roleName(w, s.role))}</td><td>${esc(s.kind.replace(/_/g, ' '))}</td><td class="n">${dur(s.touch[1])}</td><td class="n">${dur(s.wait[1])}</td><td>${s.control ? esc(s.control[1]) : '—'}</td><td>${esc(s.tier)}</td></tr>`).join('') + '</tbody>';
+
+  $('barSorted').classList.toggle('active', barMode === 'sorted');
+  $('barOrder').classList.toggle('active', barMode === 'order');
+  $('barTable').classList.toggle('active', barMode === 'table');
 }
 
 function drawFacts(w) {
   const st = w.stats || {};
   const cur = w.currency || '';
   const facts = [
-    [st.cycle50 != null ? days(st.cycle50) : 'n/a', 'median elapsed time for one case'],
-    [st.touch50 != null ? hours(st.touch50) : 'n/a', 'median hands-on time'],
+    [st.cycle50 != null ? days(st.cycle50) : 'n/a', 'median elapsed time'],
+    [st.touch50 != null ? hours(st.touch50) : 'n/a', 'median hands-on work'],
     [st.share != null ? (st.share * 100 < 1 ? (st.share * 100).toFixed(1) : Math.round(st.share * 100)) + '%' : 'n/a', 'of elapsed time is hands-on'],
-    [st.handoffs != null ? st.handoffs : 'n/a', 'handoffs between roles (median)'],
-    [st.rework != null ? Math.round(st.rework * 100) + '%' : 'n/a', 'of cases repeat at least one step'],
+    [st.handoffs != null ? st.handoffs : 'n/a', 'handoffs between roles'],
+    [st.rework != null ? Math.round(st.rework * 100) + '%' : 'n/a', 'cases repeat a step'],
     [w.steps.length + ' / ' + w.steps.filter(s => s.control).length, 'steps / mandatory controls'],
-    [num(w.cases), 'cases a month'],
+    [num(w.cases), 'cases per month'],
     [st.cost != null ? num(st.cost) + ' ' + cur : 'n/a', 'labour cost per case'],
   ];
   $('facts').innerHTML = facts.map(f => `<div class="fact"><b>${esc(f[0])}</b><span>${esc(f[1])}</span></div>`).join('');
   const share = st.share != null ? st.share * 100 : null;
   $('timehead').textContent = share == null ? 'Where the time goes'
-    : share < 50 ? `Waiting takes ${share > 99 ? 'almost none' : (100 - share >= 99 ? 'over 99' : Math.round(100 - share))}% of the elapsed time`
-    : `Hands-on work fills ${Math.round(share)}% of the elapsed time`;
+    : share < 50 ? `Waiting accounts for ${100 - share >= 99 ? 'over 99' : Math.round(100 - share)}% of elapsed time`
+    : `Hands-on work fills ${Math.round(share)}% of elapsed time`;
 }
 
 function drawMap(o) {
+  const q = ($('dirFilter').value || '').trim().toLowerCase();
+  const onlyDocs = $('onlyDocs').checked;
   const done = o.processes.filter(p => p.wf).length;
-  $('maphead').textContent = o.id === 'general' ? 'General processes' : `Every process at this organisation`;
+  $('maphead').textContent = o.id === 'general' ? 'General processes' : `Processes at ${o.label.toLowerCase()}`;
   $('mapsub').textContent = o.id === 'general'
-    ? `${done} processes that most organisations run in some form, grouped by sector. Select one to open it.`
-    : `${o.processes.length} processes grouped by unit, with cases a month. The ${done} with a solid outline have a step-by-step workflow; select one to open it. The rest are mapped but not yet written up.`;
-  $('map').innerHTML = o.units.map(u => {
-    const ps = o.processes.filter(p => p.unit === u.id);
-    if (!ps.length) return '';
-    return `<div class="unit"><h3>${esc(u.name)}</h3><div class="chips">` + ps.map(p => p.wf
-      ? `<button type="button" class="chip${wf && p.wf === wf.id ? ' on' : ''}" data-wf="${esc(p.wf)}">${esc(p.name)} · ${num(p.vol)}</button>`
-      : `<span class="chip">${esc(p.name)} · ${num(p.vol)}</span>`).join('') + '</div></div>';
-  }).join('');
-  $('map').querySelectorAll('button.chip').forEach(b => b.addEventListener('click', () => { show(b.dataset.wf, true); window.scrollTo({top: 0, behavior: 'smooth'}); }));
+    ? `${done} cross-industry processes grouped by sector.`
+    : `${done} step-by-step workflows documented out of ${o.processes.length} mapped processes. Click any workflow to open it.`;
+
+  const html = o.units.map(u => {
+    const allInUnit = o.processes.filter(p => p.unit === u.id);
+    const shown = allInUnit.filter(p => {
+      if (onlyDocs && !p.wf) return false;
+      if (!q) return true;
+      return p.name.toLowerCase().includes(q) || u.name.toLowerCase().includes(q);
+    });
+    if (!shown.length) return '';
+    return `<div class="unit">
+      <div class="unit-head"><h3>${esc(u.name)}</h3><span class="unit-count">${shown.length}</span></div>
+      <div class="unit-list">${shown.map(p => p.wf
+        ? `<button type="button" class="pitem${wf && p.wf === wf.id ? ' on' : ''}" data-wf="${esc(p.wf)}"><span>${esc(p.name)}</span><span class="pvol">${num(p.vol)}/mo</span></button>`
+        : `<div class="pitem"><span>${esc(p.name)}</span><span class="pvol">mapped</span></div>`
+      ).join('')}</div>
+    </div>`;
+  }).filter(Boolean).join('');
+
+  $('map').innerHTML = html || '<p class="note">No processes match that filter.</p>';
+  $('map').querySelectorAll('button.pitem').forEach(b => b.addEventListener('click', () => {
+    show(b.dataset.wf, true);
+    window.scrollTo({top: 0, behavior: 'smooth'});
+  }));
 }
 
 function fillWf(o) {
@@ -369,34 +777,104 @@ function show(id, setHash) {
   $('wf').value = id;
   $('wfname').textContent = w.name;
   $('wfsum').textContent = w.summary;
-  drawFacts(w); drawFlow(w); drawBars(w); drawMap(o);
-  select(w.steps[0].id);
-  const t = w.stats || {};
-  $('foot').textContent = `Written by an AI model from public sources for this process. Of its ${w.steps.length} steps, ${w.steps.filter(s => s.tier === 'A').length} rest on a sourced number, ${w.steps.filter(s => s.tier === 'B').length} on a sourced description and ${w.steps.filter(s => s.tier === 'C').length} on the author's estimate. Hands-on minutes, waits and branch shares are mostly estimates even where the step itself is sourced. Elapsed time, handoffs and rework come from walking 5,000 simulated cases through the steps.`;
+  drawFacts(w);
+  drawFlow(w);
+  drawSim(w);
+  select(w.steps[0].id, false);
+  drawBars(w);
+  drawMap(o);
+  $('foot').textContent = `Modelled from public sources (${w.steps.length} steps: ${w.steps.filter(s => s.tier === 'A').length} Tier A sourced numbers, ${w.steps.filter(s => s.tier === 'B').length} Tier B sourced descriptions, ${w.steps.filter(s => s.tier === 'C').length} Tier C estimates). Elapsed time, handoffs and rework are medians across 5,000 simulated cases.`;
   if (setHash) { try { history.replaceState(null, '', '#' + id); } catch (e) { location.hash = id; } }
 }
 
 function ids() { return org.processes.filter(p => p.wf).map(p => p.wf); }
+
+// Init selectors and listeners
 $('org').innerHTML = DATA.orgs.map(o => `<option value="${esc(o.id)}">${esc(o.label)}</option>`).join('');
-$('org').addEventListener('change', e => { const o = DATA.orgs.find(x => x.id === e.target.value); const first = o.processes.find(p => p.wf); if (first) show(first.wf, true); });
+$('org').addEventListener('change', e => {
+  const o = DATA.orgs.find(x => x.id === e.target.value);
+  const first = o.processes.find(p => p.wf);
+  if (first) show(first.wf, true);
+});
 $('wf').addEventListener('change', e => show(e.target.value, true));
 $('prev').addEventListener('click', () => { const l = ids(); show(l[(l.indexOf(wf.id) - 1 + l.length) % l.length], true); });
 $('next').addEventListener('click', () => { const l = ids(); show(l[(l.indexOf(wf.id) + 1) % l.length], true); });
+
+$('stepPrev').addEventListener('click', () => {
+  const i = wf.steps.findIndex(s => s.id === selected);
+  select(wf.steps[(i - 1 + wf.steps.length) % wf.steps.length].id, true);
+});
+$('stepNext').addEventListener('click', () => {
+  const i = wf.steps.findIndex(s => s.id === selected);
+  select(wf.steps[(i + 1) % wf.steps.length].id, true);
+});
+document.addEventListener('keydown', e => {
+  if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+  if (e.key === 'ArrowRight') { $('stepNext').click(); }
+  else if (e.key === 'ArrowLeft') { $('stepPrev').click(); }
+});
+
+$('modeSwim').addEventListener('click', () => { flowMode = 'swim'; applyFlowMode(); });
+$('modeList').addEventListener('click', () => { flowMode = 'list'; applyFlowMode(); });
+$('scroll').addEventListener('scroll', updateScrollHint);
+window.addEventListener('resize', updateScrollHint);
+
+$('simAll').addEventListener('click', () => {
+  simPolicy = 'all'; $('simAll').classList.add('active'); $('simLegal').classList.remove('active'); drawSim(wf);
+});
+$('simLegal').addEventListener('click', () => {
+  simPolicy = 'legal'; $('simLegal').classList.add('active'); $('simAll').classList.remove('active'); drawSim(wf);
+});
+
+$('barSorted').addEventListener('click', () => { barMode = 'sorted'; drawBars(wf); });
+$('barOrder').addEventListener('click', () => { barMode = 'order'; drawBars(wf); });
+$('barTable').addEventListener('click', () => { barMode = 'table'; drawBars(wf); });
+
+$('dirFilter').addEventListener('input', () => drawMap(org));
+$('onlyDocs').addEventListener('change', () => drawMap(org));
+
+// Theme toggle
+function syncThemeBtn() {
+  const cur = document.documentElement.dataset.theme;
+  const dark = cur === 'dark' || (!cur && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  $('themeBtn').textContent = dark ? 'Light mode' : 'Dark mode';
+}
+$('themeBtn').addEventListener('click', () => {
+  const cur = document.documentElement.dataset.theme;
+  const dark = cur === 'dark' || (!cur && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.theme = dark ? 'light' : 'dark';
+  syncThemeBtn();
+});
+syncThemeBtn();
+
 $('legend').innerHTML = Object.keys(GLABEL).map(k => `<span><i style="background:var(--${k})"></i>${GLABEL[k]}</span>`).join('') +
-  '<span><i class="lock"></i>Mandatory control</span><span><i class="line"></i>Next step</span><span><i class="line dash"></i>Loops back for rework</span>';
+  '<span><i class="lock"></i>Mandatory control</span><span><i class="line"></i>Next step</span><span><i class="line dash"></i>Rework loop</span>';
+
 const tip = $('tip');
 $('bars').addEventListener('mousemove', e => {
-  const t = e.target.closest('.track');
-  if (!t) { tip.hidden = true; return; }
-  const s = wf.steps.find(x => x.id === t.dataset.id);
+  const r = e.target.closest('.row');
+  if (!r) { tip.hidden = true; return; }
+  const s = wf.steps.find(x => x.id === r.dataset.id);
+  if (!s) return;
   tip.innerHTML = `<b>${esc(s.id)} ${esc(s.name)}</b>${esc(roleName(wf, s.role))}<br>Wait before: ${dur(s.wait[1])}<br>Hands-on: ${dur(s.touch[1])}`;
   tip.hidden = false;
-  const x = Math.min(e.clientX + 14, window.innerWidth - tip.offsetWidth - 8), y = Math.min(e.clientY + 14, window.innerHeight - tip.offsetHeight - 8);
+  const x = Math.min(e.clientX + 14, window.innerWidth - tip.offsetWidth - 10);
+  const y = Math.min(e.clientY + 14, window.innerHeight - tip.offsetHeight - 10);
   tip.style.left = x + 'px'; tip.style.top = y + 'px';
 });
 $('bars').addEventListener('mouseleave', () => { tip.hidden = true; });
-$('bars').addEventListener('click', e => { const t = e.target.closest('.track'); if (t) select(t.dataset.id); });
-function fromHash() { const h = location.hash.replace('#', ''); if (DATA.wfs[h]) { show(h, false); return true; } return false; }
+$('bars').addEventListener('click', e => {
+  const r = e.target.closest('.row');
+  if (r) select(r.dataset.id, true);
+});
+
+function fromHash() {
+  const h = location.hash.replace('#', '');
+  if (DATA.wfs[h]) { show(h, false); return true; }
+  return false;
+}
 window.addEventListener('hashchange', fromHash);
 if (!fromHash()) show(DATA.start, false);
 </script>
+</body>
+</html>
