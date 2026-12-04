@@ -1,6 +1,6 @@
 # Operating Model Atlas
 
-Open, simulatable operating models for **11 kinds of organisation** built from public sources: **443 step-by-step workflows**, **10,082 steps**, **3,234 controls**, and **3,151 cited sources**.
+Open, simulatable operating models built from public sources — with a validator, simulator, and interactive Process Explorer.
 
 [**Interactive Deep Dive & What-If Sandbox →**](https://k-sandhu.github.io/operating-model-atlas/) &nbsp;·&nbsp; [**Process Explorer →**](https://k-sandhu.github.io/operating-model-atlas/pages/process-explorer.html) &nbsp;·&nbsp; [`SCHEMA.md`](SCHEMA.md)
 
@@ -8,48 +8,46 @@ Open, simulatable operating models for **11 kinds of organisation** built from p
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./figures/operating-model-diagram-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="./figures/operating-model-diagram-light.svg">
-    <img alt="How Operating Model Atlas works: 11 organisation models, 443 step-by-step workflows, and Monte Carlo AI redesign tests" src="./figures/operating-model-diagram-dark.svg" width="100%">
+    <img alt="How Operating Model Atlas works" src="./figures/operating-model-diagram-dark.svg" width="100%">
   </picture>
 </p>
 
 ## Interactive Process Explorer
 
-Browse any of the 443 workflows — swimlane handoffs, mandatory controls, step wait vs. hands-on time, and per-workflow AI redesign tests. Click to open live:
+Browse role swimlanes, mandatory controls, wait vs. work breakdowns, and per-workflow AI redesign simulations:
 
 <p align="center">
   <a href="https://k-sandhu.github.io/operating-model-atlas/pages/process-explorer.html">
-    <img alt="Interactive Process Explorer showing LTL freight pickup workflow, KPIs, and swimlane flow" src="./figures/process-explorer-preview.png" width="100%">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./figures/process-explorer-preview-dark.png">
+      <source media="(prefers-color-scheme: light)" srcset="./figures/process-explorer-preview.png">
+      <img alt="Interactive Process Explorer preview" src="./figures/process-explorer-preview.png" width="100%">
+    </picture>
   </a>
 </p>
 
 ## Simulation findings
 
-- **Work is mostly waiting:** median case takes **5.3 hours** hands-on over **7.3 days** (**95.9%** waiting), with **7.7 handoffs**.
-- **Swapping roles 1-for-1 for agents** cuts human effort to **0.43×**, elapsed time only to **0.84×**, and raises escaped defects **1.56×**. Only an **independent checker** cuts escaped defects (**0.39×**).
+- **Work is mostly waiting:** across modelled workflows, the vast majority of elapsed time is spent in queues, batches, and external waits rather than hands-on work.
+- **Swapping roles 1-for-1 for agents** cuts human effort sharply, moves cycle time far less, and raises escaped defects — only adding an **independent checker** reduces escaped defects.
 
-![Design comparison across 443 workflows](figures/design_medians.png)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./figures/design_medians-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="./figures/design_medians.png">
+    <img alt="Design comparison across modelled workflows" src="./figures/design_medians.png" width="100%">
+  </picture>
+</p>
 
-![Industry comparison across 11 organisation types](figures/design_by_industry.png)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./figures/design_by_industry-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="./figures/design_by_industry.png">
+    <img alt="Industry comparison" src="./figures/design_by_industry.png" width="100%">
+  </picture>
+</p>
 
 More charts in `figures/`: [fixed-wait floor](figures/design_fixed_wait_ceiling.png) · [role-for-role vs. workflow redesign](figures/design_role_for_role_vs_redesign.png) · [parameter sensitivity](figures/design_sensitivity.png).
-
-## Organisations covered
-
-| Organisation file | Kind of organisation | Modelled on | Staff | Workflows |
-|---|---|---|---:|---:|
-| `community-hospital-corp` | Multi-site community hospital, Ontario | Halton Healthcare | 5,911 | 34 |
-| `diagnostic-lab-services-co` | Medical laboratory & health services | Name withheld | 3,300 | 44 |
-| `electric-distribution-utility` | Municipal electricity distributor, Ontario | Hydro Ottawa | 658 | 38 |
-| `equipment-finance-co` | Independent equipment leasing & finance | No single firm | 340 | 31 |
-| `freight-carrier-co` | LTL & truckload freight carrier | Mullen Group LTL, TFI | 3,603 | 37 |
-| `general-contractor-co` | National general contractor | Bird Construction | 2,880 | 37 |
-| `mining-operator-co` | Single-mine gold producer, northern Ontario | Wesdome (Eagle River) | 266 | 38 |
-| `oilfield-services-co` | Pressure pumping (frac, cementing, coiled tubing) | Trican Well Service | 1,387 | 37 |
-| `pension-investment-manager` | National public pension fund manager | Name withheld | 2,052 | 36 |
-| `power-generation-co` | Merchant power generator, Alberta | TransAlta | 1,289 | 38 |
-| `public-asset-manager` | Multi-client public-sector asset manager | Name withheld | 242 | 49 |
-
-Plus **24 cross-industry workflows** (bank onboarding, insurance claims, IT incidents, etc.).
 
 ## Run locally
 
@@ -58,30 +56,29 @@ Python 3.9+ stdlib (`numpy` + `matplotlib` for charts):
 ```bash
 python tools/validate.py organisations/*.json                           # validate organisation files
 python tools/validate.py workflows/*.json --index workflows_index.csv   # validate, simulate & index
-python tools/build_explorer.py                                          # rebuild pages/process-explorer.html
+python tools/build_explorer.py && python tools/build_site.py            # rebuild Process Explorer & site
 python tools/coordination_profile.py                                    # measure waits & handoffs
 python tools/design_sim.py && python tools/design_sim_charts.py         # AI redesign simulation & charts
 ```
 
 <details>
-<summary><b>Details: evidence tiers, outside checks, example step table &amp; repo layout</b></summary>
+<summary><b>Details: evidence tiers, cross-checks &amp; repository layout</b></summary>
 
 <br>
 
-- **Evidence tiers:** **A** (2,329 stated in cited public sources) · **B** (6,614 inferred from cited/comparable sources) · **C** (10,926 author estimates, including most step times). Files are checkable estimates of common 2019–2022 practice, not internal company records.
-- **Cross-checks:** disagreements are logged in [`organisations/ISSUES.md`](organisations/ISSUES.md); the seven named operating companies were checked against published filings (Trucking: 785 drivers vs ~789 implied by Old Dominion; Bird Construction: 2,458 staff; TransAlta: 1,282; Halton Healthcare: 5,228 staff + 931 medical staff; Hydro Ottawa: 13% above 581 FTE; Trican: 23% above 1,124 staff; Wesdome: rebuilt from technical reports).
-- **Withheld names:** three files (laboratory, pension manager, public asset manager) withhold source page URLs (`"url": ""`); their figures are unchanged.
-- **Authoring:** drafted by Claude Opus agents in Claude Code from cited public sources, validated end-to-end by `tools/validate.py`, and corrected via the scripts in `tools/`.
+- **Evidence tiers:** every value carries a tier — **A** (cited public source), **B** (inferred from a cited or comparable source), or **C** (estimate, including most step times). Files model ordinary baseline practice, not internal company records.
+- **Cross-checks:** workflow disagreements are logged in [`organisations/ISSUES.md`](organisations/ISSUES.md); named operating companies are checked against published filings. Three organisation files withhold source page URLs (`"url": ""`).
+- **Authoring:** drafted with Claude Opus in Claude Code from cited public sources and verified with `tools/validate.py`.
 
 ```text
-SCHEMA.md                  format specification (v0.3)
-organisations/             11 organisation files + ISSUES.md
-workflows/                 443 workflow JSON files
-pages/                     rendered Markdown pages + process-explorer.html
-tools/                     validator, renderers, simulators, chart & explorer builders
-figures/                   diagrams, explorer preview, simulation charts
+SCHEMA.md                  format specification
+organisations/             organisation files + ISSUES.md
+workflows/                 step-by-step workflow JSON files
+pages/                     rendered pages + process-explorer.html
+tools/                     validator, simulators, chart, explorer & site builders
+figures/                   diagrams, explorer preview, light/dark charts
 examples/                  minimal organisation and workflow starter
-*.csv / validation_*.txt   indexed metrics, simulation outputs, validator logs
+index.html                 GitHub Pages deep-dive site
 ```
 
 </details>
