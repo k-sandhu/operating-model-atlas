@@ -459,14 +459,15 @@ function updateScrollHint() {
 }
 
 function drawFlow(w) {
-  const CW = 186, NW = 162, NH = 72, LH = 124, PAD = 16;
+  const CW = 204, NW = 164, NH = 74, TOP_PAD = 36, BOT_PAD = 42, LH = TOP_PAD + NH + BOT_PAD, PAD = 18;
   const laneIds = [];
   w.steps.forEach(s => { if (!laneIds.includes(s.role)) laneIds.push(s.role); });
   const idx = {};
   w.steps.forEach((s, i) => idx[s.id] = i);
   const nodes = w.steps.map((s, i) => {
     const lane = laneIds.indexOf(s.role);
-    return {s, i, lane, x: PAD + i * CW, y: lane * LH + 18, cy: lane * LH + 18 + NH / 2, laneTop: lane * LH};
+    const y = lane * LH + TOP_PAD;
+    return {s, i, lane, x: PAD + i * CW, y, cy: y + NH / 2, laneTop: lane * LH};
   });
   const endRows = Math.max(1, ...w.steps.map(s => s.next.filter(n => n[0] === 'END').length));
   const outTop = laneIds.length * LH, outH = endRows * 32 + 24;
@@ -475,8 +476,11 @@ function drawFlow(w) {
   const svg = el('svg', {width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Swimlane flow of ' + w.name});
   const defs = el('defs', {});
   for (const [id, cssVar] of [['ah', '--muted'], ['ahb', '--ink-2'], ['ahh', '--hot']]) {
-    const m = el('marker', {id, viewBox: '0 0 7 7', refX: 6, refY: 3.5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse'});
-    m.appendChild(el('path', {d: 'M0,0.6 L6.4,3.5 L0,6.4 z', style: `fill: var(${cssVar})`}));
+    const m = el('marker', {
+      id, viewBox: '0 0 8 8', refX: 7, refY: 4,
+      markerWidth: 8, markerHeight: 8, markerUnits: 'userSpaceOnUse', orient: 'auto-start-reverse'
+    });
+    m.appendChild(el('path', {d: 'M0.5,1 L7.2,4 L0.5,7 z', style: `fill: var(${cssVar})`}));
     defs.appendChild(m);
   }
   svg.appendChild(defs);
@@ -485,6 +489,19 @@ function drawFlow(w) {
   svg.appendChild(el('rect', {x: 0, y: outTop, width: W, height: outH, style: 'fill: var(--surface)'}));
   svg.appendChild(el('line', {x1: 0, x2: W, y1: outTop, y2: outTop, style: 'stroke: var(--hair)'}));
 
+  // Track horizontal routing channels so parallel skip-edges & rework loops never overlap!
+  const topTracks = laneIds.map(() => []);
+  const botTracks = laneIds.map(() => []);
+  const allocTrack = (tracks, x0, x1) => {
+    const lo = Math.min(x0, x1) - 8, hi = Math.max(x0, x1) + 8;
+    for (let t = 0; t < tracks.length; t++) {
+      if (tracks[t].every(([a, b]) => hi < a || lo > b)) { tracks[t].push([lo, hi]); return t; }
+    }
+    tracks.push([[lo, hi]]);
+    return tracks.length - 1;
+  };
+  const inCount = {};
+
   const gEdges = el('g', {}), gNodes = el('g', {}), gPills = el('g', {});
   nodes.forEach(a => {
     const fwd = a.s.next.filter(n => n[0] !== 'END' && idx[n[0]] > a.i);
@@ -492,21 +509,41 @@ function drawFlow(w) {
     const ends = a.s.next.filter(n => n[0] === 'END');
     const add = (d, prob, cls, label) => {
       const p = el('path', {
-        d, class: 'edge ' + cls, 'stroke-width': (1.1 + 2.4 * prob).toFixed(2),
+        d, class: 'edge ' + cls, 'stroke-width': (1.2 + 2.0 * prob).toFixed(2),
         'marker-end': `url(#${cls.includes('back') ? 'ahb' : 'ah'})`, 'data-from': a.s.id
       });
       p.appendChild(el('title', {}, label));
       gEdges.appendChild(p);
     };
     fwd.forEach((n, k) => {
-      const b = nodes[idx[n[0]]], y0 = a.cy + (k - (fwd.length - 1) / 2) * 9, gx = a.x + NW + 10, bx = b.x - 10;
-      const d = b.i === a.i + 1
-        ? `M${a.x + NW},${y0} H${gx} V${b.cy} H${b.x - 2}`
-        : `M${a.x + NW},${y0} H${gx} V${b.laneTop + 8 + (k % 3) * 4} H${bx} V${b.cy} H${b.x - 2}`;
+      const b = nodes[idx[n[0]]];
+      const y0 = a.cy + (k - (fwd.length - 1) / 2) * 11;
+      const inSlot = inCount[b.s.id] = (inCount[b.s.id] || 0);
+      inCount[b.s.id]++;
+      const isAdj = b.i === a.i + 1;
+      const gx = a.x + NW + 11 + k * 7;
+      let d;
+      if (isAdj && b.lane === a.lane) {
+        const yIn = b.cy + (inSlot ? (inSlot % 2 ? -10 : 10) : 0);
+        d = `M${a.x + NW},${y0} H${gx} V${yIn} H${b.x - 2}`;
+      } else if (isAdj) {
+        const yIn = b.cy + (inSlot ? (inSlot % 2 ? -10 : 10) : 0);
+        d = `M${a.x + NW},${y0} H${gx} V${yIn} H${b.x - 2}`;
+      } else {
+        const tr = allocTrack(topTracks[b.lane], gx, b.x - 14);
+        const topY = Math.max(b.laneTop + 6, b.y - 10 - tr * 7);
+        const bx = b.x - 12 - (tr % 3) * 6;
+        const yIn = b.cy + (inSlot === 0 ? 0 : (inSlot % 2 ? -12 : 12));
+        d = `M${a.x + NW},${y0} H${gx} V${topY} H${bx} V${yIn} H${b.x - 2}`;
+      }
       add(d, n[1], '', `${Math.round(n[1] * 100)}% of cases go from ${a.s.id} to ${b.s.id}`);
     });
     back.forEach((n, k) => {
-      const b = nodes[idx[n[0]]], ex = a.x + NW / 2 - 18 - k * 9, ch = a.laneTop + LH - 10 - (k % 3) * 5, tx = b.x + NW / 2 + 18 + (k % 3) * 6;
+      const b = nodes[idx[n[0]]];
+      const ex = a.x + NW / 2 - 18 - k * 10;
+      const tx = b.x + NW / 2 + 18 + (k % 3) * 8;
+      const tr = allocTrack(botTracks[a.lane], ex, tx);
+      const ch = Math.min(a.laneTop + LH - 6, a.y + NH + 11 + tr * 7);
       const d = b.lane > a.lane
         ? `M${ex},${a.y + NH} V${ch} H${tx} V${b.y - 2}`
         : `M${ex},${a.y + NH} V${ch} H${tx} V${b.y + NH + 2}`;
