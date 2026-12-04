@@ -1,26 +1,37 @@
 # Operating Model Atlas
 
-Open, simulatable operating models for **11 kinds of organisation** built from public sources: **443 step-by-step workflows**, **10,082 steps**, **3,234 controls**, and **3,151 cited sources** — plus a validator, simulator, and interactive [Process Explorer](pages/process-explorer.html).
+Open, simulatable operating models for **11 kinds of organisation** built from public sources: **443 step-by-step workflows**, **10,082 steps**, **3,234 controls**, and **3,151 cited sources**.
 
-Each workflow models ordinary 2019–2022 practice with roles, hands-on minutes, waiting times, branch probabilities, and controls — so questions about how work runs (and how AI agents change it) can be tested against concrete numbers instead of anecdotes.
+[**Interactive Deep Dive & What-If Sandbox →**](https://k-sandhu.github.io/operating-model-atlas/) &nbsp;·&nbsp; [**Process Explorer →**](https://k-sandhu.github.io/operating-model-atlas/pages/process-explorer.html) &nbsp;·&nbsp; [`SCHEMA.md`](SCHEMA.md)
 
----
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./figures/operating-model-diagram-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="./figures/operating-model-diagram-light.svg">
+    <img alt="How Operating Model Atlas works: 11 organisation models, 443 step-by-step workflows, and Monte Carlo AI redesign tests" src="./figures/operating-model-diagram-dark.svg" width="100%">
+  </picture>
+</p>
 
-## Key findings
+## Interactive Process Explorer
 
-Across all 443 workflows (`tools/coordination_profile.py` and `tools/design_sim.py` under central assumptions, not live measurements):
+Browse any of the 443 workflows — swimlane handoffs, mandatory controls, step wait vs. hands-on time, and per-workflow AI redesign tests. Click to open live:
 
-- **Work is mostly waiting:** the median case takes **5.3 hours** of hands-on work spread over **7.3 days** (**95.9%** waiting, **69%** of it internal queues/approvals), with **7.7 handoffs** and **22%** of hands-on time spent on checks.
-- **Swapping roles for agents barely moves cycle time:** replacing each role 1-for-1 cuts median human effort to **0.43×**, but elapsed time only to **0.84×** — and lets **1.56×** more defects escape.
-- **Only an independent checker cuts defects:** adding a separate verifier drops escaped defects to **0.39×–0.42×** of baseline.
+<p align="center">
+  <a href="https://k-sandhu.github.io/operating-model-atlas/pages/process-explorer.html">
+    <img alt="Interactive Process Explorer showing LTL freight pickup workflow, KPIs, and swimlane flow" src="./figures/process-explorer-preview.png" width="100%">
+  </a>
+</p>
+
+## Simulation findings
+
+- **Work is mostly waiting:** median case takes **5.3 hours** hands-on over **7.3 days** (**95.9%** waiting), with **7.7 handoffs**.
+- **Swapping roles 1-for-1 for agents** cuts human effort to **0.43×**, elapsed time only to **0.84×**, and raises escaped defects **1.56×**. Only an **independent checker** cuts escaped defects (**0.39×**).
 
 ![Design comparison across 443 workflows](figures/design_medians.png)
 
-![Fixed wait floor across 443 workflows](figures/design_fixed_wait_ceiling.png)
+![Industry comparison across 11 organisation types](figures/design_by_industry.png)
 
-More charts in `figures/`: [role-for-role vs. workflow redesign](figures/design_role_for_role_vs_redesign.png) · [parameter sensitivity](figures/design_sensitivity.png).
-
----
+More charts in `figures/`: [fixed-wait floor](figures/design_fixed_wait_ceiling.png) · [role-for-role vs. workflow redesign](figures/design_role_for_role_vs_redesign.png) · [parameter sensitivity](figures/design_sensitivity.png).
 
 ## Organisations covered
 
@@ -38,65 +49,29 @@ More charts in `figures/`: [role-for-role vs. workflow redesign](figures/design_
 | `power-generation-co` | Merchant power generator, Alberta | TransAlta | 1,289 | 38 |
 | `public-asset-manager` | Multi-client public-sector asset manager | Name withheld | 242 | 49 |
 
-Plus **24 cross-industry workflows** (bank onboarding, insurance claims, IT incidents, etc.) not tied to a single organisation.
+Plus **24 cross-industry workflows** (bank onboarding, insurance claims, IT incidents, etc.).
 
----
+## Run locally
 
-## Quick start
-
-Open `pages/process-explorer.html` in any browser to inspect all 443 workflows, step timings, and AI redesign comparisons.
-
-To run the validator, renderers, or simulator locally (Python 3.9+ stdlib; `numpy` + `matplotlib` for charts):
+Python 3.9+ stdlib (`numpy` + `matplotlib` for charts):
 
 ```bash
-python tools/validate.py organisations/*.json                           # check organisation files
+python tools/validate.py organisations/*.json                           # validate organisation files
 python tools/validate.py workflows/*.json --index workflows_index.csv   # validate, simulate & index
 python tools/build_explorer.py                                          # rebuild pages/process-explorer.html
-python tools/coordination_profile.py                                    # where elapsed time goes
+python tools/coordination_profile.py                                    # measure waits & handoffs
 python tools/design_sim.py && python tools/design_sim_charts.py         # AI redesign simulation & charts
 ```
 
-See [`SCHEMA.md`](SCHEMA.md) for the v0.3 schema and [`examples/`](examples/) for a minimal starter pair.
-
----
-
-## Details & methodology
-
 <details>
-<summary><b>Example workflow: picking up LTL freight</b> (<code>workflows/frt-ltl-pickup-execution.json</code>)</summary>
+<summary><b>Details: evidence tiers, outside checks, example step table &amp; repo layout</b></summary>
 
 <br>
 
-About 100,000 pickup stops a month; first steps:
-
-| Step | Who | What | Hands-on min (low / mode / high) | Wait before | Goes next |
-|---|---|---|---|---|---|
-| s01 | P&D driver | Receive the pickup on the handheld | 0.3 / 0.5 / 1.5 | none | s02 |
-| s02 | P&D driver | Drive to the shipper | 3 / 7 / 18 | 15 / 90 / 360 | s03 |
-| s03 | P&D driver | Check in at the shipping office | 0.5 / 1.5 / 3 | 0 / 3 / 15 | s04 |
-| s04 | Shipper | Stage the freight and free a door | outside party | 0 / 10 / 45 | s06 (88%), s05 (12%) |
-| s05 | P&D driver | Decide whether to wait or leave | 2 / 4 / 10 | 0 / 0 / 5 | s06 (55%), s23 (45%) |
-| s07 | P&D driver | Receive and check the bill of lading | 0.5 / 1.5 / 4 | 0 / 0 / 3 | s09 (92%), s08 (8%) |
-
-</details>
-
-<details>
-<summary><b>Evidence tiers, outside checks, and how the files were built</b></summary>
-
-<br>
-
-Every role, volume, step, and benchmark carries an evidence tier (**A:** 2,329 stated in a cited public source · **B:** 6,614 inferred from a cited or comparable source · **C:** 10,926 author estimates, including most step times). Treat the files as checkable estimates of common practice, not internal records of any company.
-
-- **Cross-checks:** workflow authors logged disagreements in [`organisations/ISSUES.md`](organisations/ISSUES.md), and the seven named operating companies were checked against published headcounts/filings (Trucking: 785 drivers vs ~789 implied by Old Dominion; Bird Construction: 2,458 staff; TransAlta: 1,282; Halton Healthcare: 5,228 staff + 931 medical staff; Hydro Ottawa: 13% above 581 FTE; Trican: 23% above 1,124 staff; Wesdome: rebuilt from technical reports).
+- **Evidence tiers:** **A** (2,329 stated in cited public sources) · **B** (6,614 inferred from cited/comparable sources) · **C** (10,926 author estimates, including most step times). Files are checkable estimates of common 2019–2022 practice, not internal company records.
+- **Cross-checks:** disagreements are logged in [`organisations/ISSUES.md`](organisations/ISSUES.md); the seven named operating companies were checked against published filings (Trucking: 785 drivers vs ~789 implied by Old Dominion; Bird Construction: 2,458 staff; TransAlta: 1,282; Halton Healthcare: 5,228 staff + 931 medical staff; Hydro Ottawa: 13% above 581 FTE; Trican: 23% above 1,124 staff; Wesdome: rebuilt from technical reports).
 - **Withheld names:** three files (laboratory, pension manager, public asset manager) withhold source page URLs (`"url": ""`); their figures are unchanged.
-- **Authoring:** written by Claude Opus agents in Claude Code from cited public sources, validated end-to-end by `tools/validate.py`, and corrected via the scripts in `tools/`.
-
-</details>
-
-<details>
-<summary><b>Repository layout</b></summary>
-
-<br>
+- **Authoring:** drafted by Claude Opus agents in Claude Code from cited public sources, validated end-to-end by `tools/validate.py`, and corrected via the scripts in `tools/`.
 
 ```text
 SCHEMA.md                  format specification (v0.3)
@@ -104,15 +79,13 @@ organisations/             11 organisation files + ISSUES.md
 workflows/                 443 workflow JSON files
 pages/                     rendered Markdown pages + process-explorer.html
 tools/                     validator, renderers, simulators, chart & explorer builders
-figures/                   simulation charts
+figures/                   diagrams, explorer preview, simulation charts
 examples/                  minimal organisation and workflow starter
 *.csv / validation_*.txt   indexed metrics, simulation outputs, validator logs
 ```
 
 </details>
 
----
-
 ## Licence
 
-Data (`organisations/`, `workflows/`, `pages/`, tables, figures): [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) ([`LICENSE-DATA`](LICENSE-DATA)). Code (`tools/`): [MIT](LICENSE). Organisation names indicate public sources modelled only; files do not represent internal company processes and are not endorsed by any named organisation.
+Data (`organisations/`, `workflows/`, `pages/`, tables, figures): [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) ([`LICENSE-DATA`](LICENSE-DATA)). Code (`tools/`): [MIT](LICENSE). Organisation names indicate public sources modelled only and do not imply endorsement.

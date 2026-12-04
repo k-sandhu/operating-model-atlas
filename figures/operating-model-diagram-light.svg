@@ -1,0 +1,154 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="390" viewBox="0 0 960 390" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="960" y2="390" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FAF9F6"/>
+      <stop offset="100%" stop-color="#F3F1EC"/>
+    </linearGradient>
+    <marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0.5,1 L7.2,4 L0.5,7 z" fill="#64748B"/>
+    </marker>
+    <marker id="arrBlue" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0.5,1 L7.2,4 L0.5,7 z" fill="#1D63B8"/>
+    </marker>
+    <marker id="arrAmber" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0.5,1 L7.2,4 L0.5,7 z" fill="#D97706"/>
+    </marker>
+  </defs>
+
+  <!-- Outer frame -->
+  <rect width="960" height="390" rx="14" fill="url(#bg)"/>
+  <rect x="0.75" y="0.75" width="958.5" height="388.5" rx="13.25" stroke="#DEDBD2" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="28" y="34" fill="#1D63B8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700" letter-spacing="1.4">HOW THE OPERATING MODEL ATLAS WORKS</text>
+  <text x="28" y="56" fill="#111111" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700">From public filings to simulatable workflows — and AI redesign tests</text>
+
+  <!-- ========================================================= -->
+  <!-- STAGE 1: ORGANISATION FILE (left column)                  -->
+  <!-- ========================================================= -->
+  <rect x="28" y="76" width="212" height="286" rx="11" fill="#FFFFFF" stroke="#E2DFD7" stroke-width="1.3"/>
+  <rect x="28" y="76" width="212" height="34" rx="11" fill="#F5F3EE"/>
+  <rect x="28" y="99" width="212" height="11" fill="#F5F3EE"/>
+  <line x1="28" y1="110" x2="240" y2="110" stroke="#E2DFD7" stroke-width="1"/>
+  <text x="42" y="97" fill="#1D63B8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700" letter-spacing="1">01 · ORGANISATION</text>
+
+  <text x="42" y="132" fill="#111111" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="13.5" font-weight="700">11 industry models</text>
+  <text x="42" y="149" fill="#57534E" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11">Hospital · Utility · Trucking</text>
+  <text x="42" y="164" fill="#57534E" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11">Gold mine · Pension · Lab…</text>
+
+  <!-- Mini org cards -->
+  <rect x="42" y="180" width="184" height="34" rx="6" fill="#FAF9F6" stroke="#E5E2DA" stroke-width="1"/>
+  <circle cx="55" cy="197" r="3.5" fill="#1D63B8"/>
+  <text x="66" y="194" fill="#111111" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11" font-weight="600">Departments &amp; roles</text>
+  <text x="66" y="207" fill="#78716C" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5">headcount · hourly cost</text>
+
+  <rect x="42" y="222" width="184" height="34" rx="6" fill="#FAF9F6" stroke="#E5E2DA" stroke-width="1"/>
+  <circle cx="55" cy="239" r="3.5" fill="#7C3AED"/>
+  <text x="66" y="236" fill="#111111" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11" font-weight="600">Systems &amp; equipment</text>
+  <text x="66" y="249" fill="#78716C" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5">shared assets · capacity</text>
+
+  <rect x="42" y="264" width="184" height="34" rx="6" fill="#FAF9F6" stroke="#E5E2DA" stroke-width="1"/>
+  <circle cx="55" cy="281" r="3.5" fill="#0D9488"/>
+  <text x="66" y="278" fill="#111111" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11" font-weight="600">Monthly volumes</text>
+  <text x="66" y="291" fill="#78716C" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5">demand drivers · seasonality</text>
+
+  <rect x="42" y="310" width="184" height="38" rx="6" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1"/>
+  <text x="134" y="326" text-anchor="middle" fill="#1D63B8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700">3,151 cited sources</text>
+  <text x="134" y="341" text-anchor="middle" fill="#57534E" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10">Evidence tiers A / B / C</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <path d="M240 218 H266" stroke="#1D63B8" stroke-width="2" marker-end="url(#arrBlue)"/>
+
+  <!-- ========================================================= -->
+  <!-- STAGE 2: WORKFLOW SWIMLANE (center column)                -->
+  <!-- ========================================================= -->
+  <rect x="272" y="76" width="424" height="286" rx="11" fill="#FFFFFF" stroke="#E2DFD7" stroke-width="1.3"/>
+  <rect x="272" y="76" width="424" height="34" rx="11" fill="#F5F3EE"/>
+  <rect x="272" y="99" width="424" height="11" fill="#F5F3EE"/>
+  <line x1="272" y1="110" x2="696" y2="110" stroke="#E2DFD7" stroke-width="1"/>
+  <text x="286" y="97" fill="#0D9488" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700" letter-spacing="1">02 · STEP-BY-STEP WORKFLOWS (443)</text>
+  <text x="682" y="97" text-anchor="end" fill="#78716C" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">e.g. LTL Freight Pickup</text>
+
+  <!-- Swimlane bands -->
+  <rect x="284" y="122" width="400" height="58" rx="6" fill="#F8F7F4"/>
+  <rect x="284" y="186" width="400" height="58" rx="6" fill="#FFFFFF" stroke="#ECE9E1" stroke-width="1"/>
+  <rect x="284" y="250" width="400" height="58" rx="6" fill="#F8F7F4"/>
+
+  <!-- Lane labels -->
+  <text x="294" y="148" fill="#111111" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" font-weight="600">Driver</text>
+  <text x="294" y="161" fill="#78716C" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9">hands-on</text>
+
+  <text x="294" y="212" fill="#B45309" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" font-weight="600">Shipper</text>
+  <text x="294" y="225" fill="#78716C" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9">outside party</text>
+
+  <text x="294" y="276" fill="#6D28D9" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" font-weight="600">Clerk</text>
+  <text x="294" y="289" fill="#78716C" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9">control &amp; bill</text>
+
+  <!-- Step nodes -->
+  <rect x="358" y="130" width="96" height="42" rx="6" fill="#FFFFFF" stroke="#1D63B8" stroke-width="1.2"/>
+  <rect x="358" y="136" width="3.5" height="30" rx="1.5" fill="#1D63B8"/>
+  <text x="368" y="148" fill="#111111" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5" font-weight="600">Drive &amp; check in</text>
+  <text x="368" y="162" fill="#57534E" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9">7m · wait 1.5h</text>
+
+  <rect x="468" y="194" width="98" height="42" rx="6" fill="#FFFBEB" stroke="#D97706" stroke-width="1.2"/>
+  <rect x="468" y="200" width="3.5" height="30" rx="1.5" fill="#D97706"/>
+  <text x="478" y="212" fill="#111111" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" font-weight="600">Stage freight</text>
+  <text x="478" y="226" fill="#B45309" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9">fixed wait 10m</text>
+
+  <rect x="576" y="130" width="98" height="42" rx="6" fill="#FFFFFF" stroke="#D9480F" stroke-width="1.2"/>
+  <rect x="576" y="136" width="3.5" height="30" rx="1.5" fill="#D9480F"/>
+  <rect x="659" y="137" width="6.5" height="6.5" rx="1" transform="rotate(45 662.25 140.25)" fill="#111111"/>
+  <text x="586" y="148" fill="#111111" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" font-weight="600">Check &amp; load</text>
+  <text x="586" y="162" fill="#57534E" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9">10m · control</text>
+
+  <rect x="576" y="258" width="98" height="42" rx="6" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.2"/>
+  <rect x="576" y="264" width="3.5" height="30" rx="1.5" fill="#7C3AED"/>
+  <rect x="659" y="265" width="6.5" height="6.5" rx="1" transform="rotate(45 662.25 268.25)" fill="#111111"/>
+  <text x="586" y="276" fill="#111111" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" font-weight="600">Match &amp; bill</text>
+  <text x="586" y="290" fill="#57534E" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9">1m · wait 20m</text>
+
+  <!-- Arrows -->
+  <path d="M454 151 H461 V215 H466" stroke="#64748B" stroke-width="1.5" fill="none" marker-end="url(#arr)"/>
+  <path d="M566 215 H571 V151 H574" stroke="#64748B" stroke-width="1.5" fill="none" marker-end="url(#arr)"/>
+  <path d="M625 172 V256" stroke="#64748B" stroke-width="1.5" fill="none" marker-end="url(#arr)"/>
+  <path d="M598 172 V183 H518 V192" stroke="#D97706" stroke-width="1.3" stroke-dasharray="4 3" fill="none" marker-end="url(#arrAmber)"/>
+  <text x="556" y="180" text-anchor="middle" fill="#B45309" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" font-weight="600">8% rework</text>
+
+  <!-- Bottom mini bar -->
+  <text x="286" y="326" fill="#57534E" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.5">Typical case time split (median across 443 workflows):</text>
+  <rect x="286" y="335" width="380" height="12" rx="4" fill="#E5E2DA"/>
+  <rect x="286" y="335" width="364" height="12" rx="4" fill="#D4A359"/>
+  <rect x="650" y="335" width="16" height="12" rx="3" fill="#1D63B8"/>
+  <text x="468" y="344" text-anchor="middle" fill="#111111" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="700">95.9% WAITING (queues, batches, outside parties)</text>
+  <text x="672" y="344" fill="#1D63B8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="700">4%</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <path d="M696 218 H722" stroke="#1D63B8" stroke-width="2" marker-end="url(#arrBlue)"/>
+
+  <!-- ========================================================= -->
+  <!-- STAGE 3: SIMULATE & TEST AI DESIGNS (right column)        -->
+  <!-- ========================================================= -->
+  <rect x="728" y="76" width="204" height="286" rx="11" fill="#FFFFFF" stroke="#E2DFD7" stroke-width="1.3"/>
+  <rect x="728" y="76" width="204" height="34" rx="11" fill="#F5F3EE"/>
+  <rect x="728" y="99" width="204" height="11" fill="#F5F3EE"/>
+  <line x1="728" y1="110" x2="932" y2="110" stroke="#E2DFD7" stroke-width="1"/>
+  <text x="742" y="97" fill="#BE185D" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700" letter-spacing="1">03 · TEST AI DESIGNS</text>
+
+  <text x="742" y="131" fill="#111111" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="13" font-weight="700">Monte Carlo + Redesigns</text>
+  <text x="742" y="147" fill="#57534E" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10.8">5,000 simulated cases / workflow</text>
+
+  <rect x="742" y="162" width="176" height="54" rx="7" fill="#FAF9F6" stroke="#E5E2DA" stroke-width="1"/>
+  <text x="752" y="178" fill="#111111" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11" font-weight="700">Role for role</text>
+  <text x="752" y="193" fill="#57534E" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">Elapsed 0.84× · Effort 0.43×</text>
+  <text x="752" y="207" fill="#D9480F" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="600">Escaped defects: 1.56× ▲</text>
+
+  <rect x="742" y="224" width="176" height="54" rx="7" fill="#FAF9F6" stroke="#E5E2DA" stroke-width="1"/>
+  <text x="752" y="240" fill="#111111" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11" font-weight="700">Case owner / shared</text>
+  <text x="752" y="255" fill="#57534E" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">Elapsed 0.65× · Effort 0.23×</text>
+  <text x="752" y="269" fill="#D9480F" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="600">Escaped defects: 2.07–2.87× ▲</text>
+
+  <rect x="742" y="286" width="176" height="62" rx="7" fill="#F0FDFA" stroke="#0D9488" stroke-width="1.2"/>
+  <text x="752" y="303" fill="#111111" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="11" font-weight="700">Independent checker</text>
+  <text x="752" y="318" fill="#57534E" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">Elapsed 0.68–0.79×</text>
+  <text x="752" y="335" fill="#0F766E" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700">Escaped defects: 0.39× ▼</text>
+</svg>

@@ -477,3 +477,115 @@ add_header_footer(
 fig.subplots_adjust(left=0.25, right=0.975, top=0.77, bottom=0.10)
 fig.savefig(OUT / 'design_sensitivity.png', dpi=200)
 plt.close(fig)
+
+
+# =============================================================================
+# 5. BY INDUSTRY COMPARISON (11 industries: speedups vs fixed waits & defect swings)
+# =============================================================================
+ORG_NAMES = {
+    'pension-investment-manager': 'Pension investment manager',
+    'public-asset-manager': 'Public-sector asset manager',
+    'power-generation-co': 'Power generation',
+    'equipment-finance-co': 'Equipment finance',
+    'freight-carrier-co': 'Trucking (LTL & truckload)',
+    'oilfield-services-co': 'Oilfield services',
+    'electric-distribution-utility': 'Electricity utility',
+    'mining-operator-co': 'Gold mining',
+    'general-contractor-co': 'General contractor',
+    'diagnostic-lab-services-co': 'Medical laboratory',
+    'community-hospital-corp': 'Community hospital',
+}
+
+by_org = defaultdict(lambda: defaultdict(list))
+for (wid, org), dmap in workflows.items():
+    if org not in ORG_NAMES:
+        continue
+    for d in ('role_for_role', 'checker_legal'):
+        by_org[org][d].append(dmap[d])
+
+ind_rows = []
+for org, dmap in by_org.items():
+    r4r_el = float(np.median([float(x['elapsed_vs_as_is']) for x in dmap['role_for_role']]))
+    chk_el = float(np.median([float(x['elapsed_vs_as_is']) for x in dmap['checker_legal']]))
+    fw = float(np.median([float(x['as_is_fixed_wait_share']) for x in dmap['role_for_role']]))
+    r4r_def = float(np.median([float(x['escaped_vs_as_is']) for x in dmap['role_for_role']]))
+    chk_def = float(np.median([float(x['escaped_vs_as_is']) for x in dmap['checker_legal']]))
+    n_wf = len(dmap['role_for_role'])
+    ind_rows.append((chk_el, r4r_el, fw, r4r_def, chk_def, n_wf, ORG_NAMES[org]))
+
+# Sort fastest redesigned industries at top
+ind_rows.sort(key=lambda t: t[0])
+
+fig, axes = plt.subplots(1, 2, figsize=(12.2, 6.8), sharey=True, gridspec_kw={'wspace': 0.10})
+yi = np.arange(len(ind_rows))
+
+# Left panel: Elapsed time (dumbbell from checker_legal to role_for_role + fixed-wait marker)
+ax = axes[0]
+for i, (chk_el, r4r_el, fw, r4r_def, chk_def, n_wf, name) in enumerate(ind_rows):
+    if i % 2 == 1:
+        ax.axhspan(i - 0.45, i + 0.45, color=SHADE, alpha=0.55, zorder=0)
+    # Fixed wait floor shaded stub from 0 to fw
+    ax.barh(i, fw, height=0.44, color='#E5DEC9', zorder=1)
+    # Dumbbell line connecting redesigned checker_legal to role_for_role
+    ax.plot([chk_el, r4r_el], [i, i], color='#93B4DC', linewidth=3.0, zorder=2)
+    ax.scatter([r4r_el], [i], s=52, color=SLATE, edgecolor='white', linewidth=0.8, zorder=3)
+    ax.scatter([chk_el], [i], s=64, color=BLUE, edgecolor='white', linewidth=0.9, zorder=4)
+    ax.text(chk_el - 0.025, i, f'{chk_el:.2f}×', va='center', ha='right', fontsize=8.8, fontweight='bold', color=BLUE, zorder=5)
+
+ax.axvline(1.0, color=MUTED, linewidth=1.0, linestyle='--', zorder=2)
+ax.text(1.0, 1.015, 'as-is', transform=ax.get_xaxis_transform(), ha='center', va='bottom', fontsize=8.5, color=MUTED)
+ax.set_xlim(0.0, 1.08)
+ax.set_xticks([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
+ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f'{v:g}×'))
+ax.grid(axis='x', linewidth=0.6, zorder=0)
+ax.spines['left'].set_visible(False)
+ax.tick_params(axis='y', length=0)
+ax.set_title('Median elapsed time vs. fixed-wait floor', fontsize=11.0, fontweight='bold', pad=20, color=INK)
+ax.set_xlabel('Relative to as-is (lower is faster)', fontsize=9.2, color=MUTED, labelpad=6)
+
+# Right panel: Escaped defects (diverging dumbbells: teal checker_legal vs vermilion role_for_role)
+ax = axes[1]
+ax.set_xscale('log')
+ax.set_xlim(0.22, 3.2)
+log_ticks(ax, (0.25, 0.5, 1, 2, 3))
+for i, (chk_el, r4r_el, fw, r4r_def, chk_def, n_wf, name) in enumerate(ind_rows):
+    if i % 2 == 1:
+        ax.axhspan(i - 0.45, i + 0.45, color=SHADE, alpha=0.55, zorder=0)
+    ax.plot([chk_def, r4r_def], [i, i], color='#CBD5E1', linewidth=2.4, zorder=2)
+    ax.scatter([chk_def], [i], s=64, color=TEAL, edgecolor='white', linewidth=0.9, zorder=4)
+    ax.scatter([r4r_def], [i], s=58, color=VERMILION, edgecolor='white', linewidth=0.9, zorder=4)
+    ax.text(chk_def * 0.90, i, f'{chk_def:.2f}×', va='center', ha='right', fontsize=8.8, fontweight='bold', color=TEAL, zorder=5)
+    ax.text(r4r_def * 1.09, i, f'{r4r_def:.2f}×', va='center', ha='left', fontsize=8.8, fontweight='bold', color=VERMILION, zorder=5)
+
+ax.axvline(1.0, color=INK, linewidth=1.0, linestyle='--', zorder=2)
+ax.text(1.0, 1.015, 'as-is (1.0×)', transform=ax.get_xaxis_transform(), ha='center', va='bottom', fontsize=8.5, color=MUTED)
+ax.grid(axis='x', linewidth=0.6, zorder=0)
+ax.spines['left'].set_visible(False)
+ax.tick_params(axis='y', length=0)
+ax.set_title('Escaped defects (log scale)', fontsize=11.0, fontweight='bold', pad=20, color=INK)
+ax.set_xlabel('← fewer defects   |   more defects →', fontsize=9.2, color=MUTED, labelpad=6)
+
+axes[0].set_yticks(yi, [f'{r[6]}  (n={r[5]})' for r in ind_rows], fontsize=9.3, color=INK)
+axes[0].invert_yaxis()
+
+from matplotlib.patches import Patch
+ind_handles = [
+    Patch(facecolor='#E5DEC9', edgecolor='none', label='Fixed-wait floor'),
+    Line2D([0], [0], color=BLUE, marker='o', markeredgecolor='white', markersize=7, linewidth=0, label='Redesigned w/ checker (elapsed)'),
+    Line2D([0], [0], color=SLATE, marker='o', markeredgecolor='white', markersize=6.5, linewidth=0, label='Role for role (elapsed)'),
+    Line2D([0], [0], color=TEAL, marker='o', markeredgecolor='white', markersize=7, linewidth=0, label='Checker (defects)'),
+    Line2D([0], [0], color=VERMILION, marker='o', markeredgecolor='white', markersize=7, linewidth=0, label='Role for role (defects)'),
+]
+fig.legend(handles=ind_handles, loc='upper left', ncol=5, frameon=False, fontsize=8.5,
+           bbox_to_anchor=(0.025, 0.878), columnspacing=1.1, handletextpad=0.4)
+
+add_header_footer(
+    fig,
+    'Desk-heavy asset managers cut cycle time nearly in half;\nhospitals and labs stay bounded by physical care — yet cut defects most',
+    subtitle='Median workflow outcomes across 11 industries (419 organisation workflows, central assumptions).',
+    top_y=0.972,
+    sub_gap=0.068,
+)
+fig.subplots_adjust(left=0.25, right=0.975, top=0.76, bottom=0.12)
+fig.savefig(OUT / 'design_by_industry.png', dpi=200)
+plt.close(fig)
